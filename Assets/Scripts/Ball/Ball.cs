@@ -1,0 +1,254 @@
+using System.Collections;
+using UnityEngine;
+
+[RequireComponent(typeof(Rigidbody2D))]
+public class Ball : MonoBehaviour
+{
+    [Header("Vaizdas")]
+    public Transform visual;                               
+    public Transform shadow;                                   
+    public Vector2 shadowOffsetPerMeter = new Vector2(0.14f, -0.22f);
+    public float scalePerMeter = 0.08f;                        
+    public float spinFactor = 60f;                             
+    public bool hideWhileHeld = true;
+    public int normalSortingOrder = 6;
+    public int inNetSortingOrder = 4;
+
+    [Header("Fizika")]
+    public float gravity = 9.81f;
+    public float airDamping = 0.1f;                             
+    public float waterDamping = 2.5f;                          
+    public float bounce = 0.25f;
+    public float frameBounce = 0.5f;
+
+    [Header("Paëmimas")]                    
+    public float regrabDelay = 0.5f;                          
+    public float holdHeight = 1.0f;                           
+
+    [Header("Ribos (vandens plotas)")]
+    public Vector2 areaMin = new Vector2(-22f, -14f);
+    public Vector2 areaMax = new Vector2(22f, 14f);
+
+    [Header("Ávartis")]
+    public float netDepth = 0.35f;
+    public float timeInNet = 2f;
+
+    public float Height { get; private set; }
+    public float VerticalSpeed { get; private set; }
+    public BallHandler Owner { get; private set; }
+    public bool InNet { get; private set; }
+
+    Rigidbody2D rb;
+    Vector2 lastPosition;
+    Vector3 startPosition;
+    SpriteRenderer visualRenderer;
+    BallHandler blockedHandler;
+    float blockedUntil;
+    bool touchedWater = true;
+
+    void Awake()
+    {
+        rb = GetComponent<Rigidbody2D>();
+        rb.gravityScale = 0f;
+        rb.freezeRotation = true;
+        rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+        if (visual != null) visualRenderer = visual.GetComponent<SpriteRenderer>();
+        startPosition = transform.position;
+        lastPosition = rb.position;
+    }
+
+    void FixedUpdate()
+    {
+        if (InNet) return;
+
+        if (Owner != null)
+        {
+            transform.position = Owner.HoldPoint.position;
+            Height = holdHeight;
+            VerticalSpeed = 0f;
+            lastPosition = transform.position;
+            return;
+        }
+
+        UpdateHeight(Time.fixedDeltaTime);
+        rb.linearDamping = Height > 0.01f ? airDamping : waterDamping;
+        KeepInArea();
+        CheckGoals();
+        if (!InNet) TryPickup();
+        lastPosition = rb.position;
+    }
+
+    void LateUpdate()
+    {
+        if (Owner != null)
+            transform.position = Owner.HoldPoint.position;
+
+        bool visible = Owner == null || !hideWhileHeld;
+        SetVisible(visual, visible);
+        SetVisible(shadow, visible);
+        if (visualRenderer != null)
+            visualRenderer.sortingOrder = InNet ? inNetSortingOrder : normalSortingOrder;
+
+        if (visual != null)
+        {
+            visual.localScale = Vector3.one * (1f + Height * scalePerMeter);
+
+            if (Owner == null && !InNet && Height > 0.01f)
+                visual.Rotate(0f, 0f, -rb.linearVelocity.magnitude * spinFactor * Time.deltaTime);
+        }
+
+        if (shadow != null)
+            shadow.localPosition = shadowOffsetPerMeter * Height;
+    }
+
+    static void SetVisible(Transform t, bool visible)
+    {
+        if (t == null) return;
+        SpriteRenderer sr = t.GetComponent<SpriteRenderer>();
+        if (sr != null) sr.enabled = visible;
+    }
+
+    void UpdateHeight(float dt)
+    {
+        if (Height <= 0f && VerticalSpeed <= 0f) return;
+
+        VerticalSpeed -= gravity * dt;
+        Height += VerticalSpeed * dt;
+
+        if (Height <= 0f)
+        {
+            Height = 0f;
+            touchedWater = true;
+            VerticalSpeed = VerticalSpeed < -2f ? -VerticalSpeed * bounce : 0f;
+            rb.linearVelocity *= 0.6f;
+        }
+    }
+
+    void KeepInArea()
+    {
+        Vector2 p = rb.position;
+        Vector2 v = rb.linearVelocity;
+        if (p.x < areaMin.x) { p.x = areaMin.x; v.x = Mathf.Abs(v.x) * 0.5f; }
+        if (p.x > areaMax.x) { p.x = areaMax.x; v.x = -Mathf.Abs(v.x) * 0.5f; }
+        if (p.y < areaMin.y) { p.y = areaMin.y; v.y = Mathf.Abs(v.y) * 0.5f; }
+        if (p.y > areaMax.y) { p.y = areaMax.y; v.y = -Mathf.Abs(v.y) * 0.5f; }
+        rb.position = p;
+        rb.linearVelocity = v;
+    }
+
+    void CheckGoals()
+    {
+        foreach (Goal goal in Goal.All)
+        {
+            GoalHit hit = goal.Check(lastPosition, rb.position, Height, out float crossY);
+
+            if (hit == GoalHit.Goal)
+            {
+                Debug.Log("IVARTIS! Vartai: " + goal.name);
+                StartCoroutine(StayInNet(goal, crossY));
+                return;
+            }
+
+            if (hit == GoalHit.Post || hit == GoalHit.TopBar || hit == GoalHit.BottomBar)
+            {
+                Debug.Log("Kamuolys atsimuse i vartu rema: " + hit);
+                BounceOffFrame(goal, hit, crossY);
+                return;
+            }
+        }
+    }
+
+    void BounceOffFrame(Goal goal, GoalHit hit, float crossY)
+    {
+        float lineX = goal.transform.position.x;
+        float outward = Mathf.Sign(lineX);
+
+        Vector2 v = rb.linearVelocity;
+        v.x = -outward * Mathf.Abs(v.x) * frameBounce;
+
+        if (hit == GoalHit.Post)
+            v.y += Mathf.Sign(crossY - goal.transform.position.y) * 1.5f;
+        else if (hit == GoalHit.TopBar)
+            VerticalSpeed = Mathf.Abs(VerticalSpeed) * frameBounce + 1f;
+        else
+            VerticalSpeed = -Mathf.Abs(VerticalSpeed) * frameBounce - 1f;
+
+        rb.position = new Vector2(lineX - outward * 0.1f, crossY);
+        rb.linearVelocity = v;
+    }
+
+    IEnumerator StayInNet(Goal goal, float crossY)
+    {
+        InNet = true;
+        float lineX = goal.transform.position.x;
+        float outward = Mathf.Sign(lineX);
+
+        rb.linearVelocity = Vector2.zero;
+        rb.simulated = false;
+        transform.position = new Vector3(lineX + outward * netDepth, crossY, 0f);
+        VerticalSpeed = 0f;
+
+        yield return new WaitForSeconds(timeInNet);
+        ResetToCenter();
+    }
+
+    public void ResetToCenter()
+    {
+        StopAllCoroutines();
+        if (Owner != null) Owner.OnBallLost();
+        Owner = null;
+        InNet = false;
+        blockedHandler = null;
+        rb.simulated = true;
+        transform.position = startPosition;
+        rb.position = startPosition;
+        rb.linearVelocity = Vector2.zero;
+        Height = 0f;
+        VerticalSpeed = 0f;
+        lastPosition = rb.position;
+    }
+
+    void TryPickup()
+    {
+        BallHandler best = null;
+        float bestDist = float.MaxValue;
+
+        foreach (BallHandler h in BallHandler.All)
+        {
+            if (!h.CanCatch || h.HasBall) continue;
+            if (Height > h.reachHeight) continue;
+
+            if (h == blockedHandler && (!touchedWater || Time.time < blockedUntil)) continue;
+
+            float d = Vector2.Distance(rb.position, h.ReachCenter);
+            if (d > h.reachRadius) continue;
+
+            if (d < bestDist) { bestDist = d; best = h; }
+        }
+
+        if (best != null) Attach(best);
+    }
+
+    void Attach(BallHandler handler)
+    {
+        Owner = handler;
+        rb.simulated = false;
+        rb.linearVelocity = Vector2.zero;
+        handler.OnBallCaught(this);
+    }
+    public void Release(Vector2 horizontalVelocity, float verticalSpeed, BallHandler thrower, float blockTime = -1f)
+    {
+        Owner = null;
+        Vector2 start = thrower.HoldPoint.position;
+        transform.position = start;
+        rb.simulated = true;
+        rb.position = start;
+        rb.linearVelocity = horizontalVelocity;
+        Height = holdHeight;
+        VerticalSpeed = verticalSpeed;
+        blockedHandler = thrower;
+        blockedUntil = Time.time + (blockTime >= 0f ? blockTime : regrabDelay);
+        touchedWater = false;
+        lastPosition = start;
+    }
+}

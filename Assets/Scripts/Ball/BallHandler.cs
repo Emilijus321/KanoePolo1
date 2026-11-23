@@ -1,0 +1,271 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public enum ShotQuality { Perfect, Good, Ok, Poor, Late }
+
+public class BallHandler : MonoBehaviour
+{
+    public static readonly List<BallHandler> All = new List<BallHandler>();
+
+    public Transform holdPoint;
+    public Animator animator;
+    public ShotMeter shotMeter;
+    public bool playerControlled = true;
+
+    [Header("Pasiekiamumas")]
+    public float reachRadius = 1.1f;
+    public float reachHeight = 1.3f;
+
+    [Header("Metimo rodiklis (J)")]
+    public float meterFillTime = 0.9f;
+    public float lateTime = 0.2f;
+    [Range(0f, 1f)] public float perfectFrom = 0.9f;
+    [Range(0f, 1f)] public float goodFrom = 0.7f;
+    [Range(0f, 1f)] public float okFrom = 0.45f;
+
+    [Header("Metimas i vartus")]
+    public float shotSpeed = 14f;
+    public float targetHeight = 2.5f;
+    public float maxVerticalSpeed = 12f;
+    public float aimAngle = 45f;
+    public float releaseDelay = 0.15f;
+
+    [Header("Metimo paklaidos")]
+    public float goodHeightError = 0.35f;
+    public float goodAngleError = 2f;
+    public float okHeightError = 0.75f;
+    public float okAngleError = 5f;
+    public float lateHeightError = 0.9f;
+    public float poorSpeedFactor = 0.55f;
+
+    [Header("Metimas ne i vartus")]
+    public float minPassSpeed = 6f;
+    public float maxPassSpeed = 14f;
+    public float passVerticalSpeed = 2.5f;
+
+    [Header("Vedimas (E)")]
+    public float minDribbleDistance = 2f;
+    public float maxDribbleDistance = 8f;
+    public float dribbleChargeTime = 0.8f;
+    public float dribbleVerticalSpeed = 2.5f;
+
+    public Ball Ball { get; private set; }
+    public bool HasBall => Ball != null;
+    public bool CanCatch => !releasing;
+    public Transform HoldPoint => holdPoint != null ? holdPoint : transform;
+    public Vector2 ReachCenter => transform.position;
+
+    Rigidbody2D rb;
+    bool chargingShot;
+    bool chargingDribble;
+    bool releasing;
+    float chargeStart;
+    float holdStartTime;
+    bool animHasBallParam;
+    bool animThrowParam;
+
+    void OnEnable() { All.Add(this); }
+    void OnDisable() { All.Remove(this); }
+
+    void Awake()
+    {
+        rb = GetComponent<Rigidbody2D>();
+        if (animator == null) animator = GetComponent<Animator>();
+        if (animator != null)
+        {
+            foreach (AnimatorControllerParameter p in animator.parameters)
+            {
+                if (p.name == "HasBall") animHasBallParam = true;
+                if (p.name == "Throw") animThrowParam = true;
+            }
+        }
+        if (shotMeter != null) shotMeter.SetPerfectZone(perfectFrom);
+    }
+
+    void Update()
+    {
+        if (playerControlled) ReadInput();
+
+        if (animHasBallParam)
+            animator.SetBool("HasBall", HasBall);
+    }
+
+    void ReadInput()
+    {
+        Keyboard kb = Keyboard.current;
+        if (kb == null || !HasBall || releasing) return;
+
+        if (kb.jKey.wasPressedThisFrame && !chargingDribble)
+        {
+            chargingShot = true;
+            chargeStart = Time.time;
+        }
+
+        if (chargingShot)
+        {
+            float meter = (Time.time - chargeStart) / meterFillTime;
+            if (shotMeter != null) shotMeter.ShowCharging(meter, meter > 1f + lateTime / meterFillTime);
+
+            if (kb.jKey.wasReleasedThisFrame)
+            {
+                chargingShot = false;
+                Shoot(meter);
+            }
+        }
+
+        if (kb.eKey.wasPressedThisFrame && !chargingShot)
+        {
+            chargingDribble = true;
+            chargeStart = Time.time;
+        }
+
+        if (chargingDribble && kb.eKey.wasReleasedThisFrame)
+        {
+            chargingDribble = false;
+            float power = Mathf.Clamp01((Time.time - chargeStart) / dribbleChargeTime);
+            Dribble(power);
+        }
+    }
+    public ShotQuality EvaluateShot(float meter)
+    {
+        if (meter > 1f + lateTime / meterFillTime) return ShotQuality.Late;
+        if (meter >= perfectFrom) return ShotQuality.Perfect;
+        if (meter >= goodFrom) return ShotQuality.Good;
+        if (meter >= okFrom) return ShotQuality.Ok;
+        return ShotQuality.Poor;
+    }
+
+    public void Shoot(float meter)
+    {
+        if (!HasBall || releasing) return;
+
+        Vector2 dir = -transform.up;
+        Goal goal = FindTargetGoal(dir);
+
+        if (goal == null)
+        {
+            float passSpeed = Mathf.Lerp(minPassSpeed, maxPassSpeed, Mathf.Clamp01(meter));
+            if (shotMeter != null) shotMeter.Hide();
+            StartCoroutine(ReleaseRoutine(dir * passSpeed, passVerticalSpeed, -1f));
+            return;
+        }
+
+        ShotQuality quality = EvaluateShot(meter);
+        if (shotMeter != null) shotMeter.ShowResult(quality);
+        Debug.Log("Metimas: " + quality);
+
+        Vector2 from = HoldPoint.position;
+        Vector2 aim = ((Vector2)goal.transform.position - from).normalized;
+        float speed = shotSpeed;
+        float heightError = 0f;
+        float angleError = 0f;
+
+        switch (quality)
+        {
+            case ShotQuality.Good:
+                heightError = Random.Range(-goodHeightError, goodHeightError);
+                angleError = Random.Range(-goodAngleError, goodAngleError);
+                break;
+            case ShotQuality.Ok:
+                heightError = Random.Range(-okHeightError, okHeightError);
+                angleError = Random.Range(-okAngleError, okAngleError);
+                break;
+            case ShotQuality.Late:
+                heightError = lateHeightError + Random.Range(0f, 0.4f);
+                angleError = Random.Range(-okAngleError, okAngleError);
+                break;
+            case ShotQuality.Poor:
+                speed *= poorSpeedFactor;
+                heightError = -targetHeight - 1f;
+                break;
+        }
+
+        aim = Quaternion.Euler(0f, 0f, angleError) * aim;
+        float vz = ComputeVerticalSpeed(goal, aim, speed, targetHeight + heightError);
+        StartCoroutine(ReleaseRoutine(aim * speed, vz, -1f));
+    }
+
+    public void Dribble(float power)
+    {
+        if (!HasBall || releasing) return;
+
+        Vector2 dir = -transform.up;
+        float distance = Mathf.Lerp(minDribbleDistance, maxDribbleDistance, power);
+
+        float h0 = Ball.holdHeight;
+        float g = Ball.gravity;
+        float vz = dribbleVerticalSpeed;
+        float flightTime = (vz + Mathf.Sqrt(vz * vz + 2f * g * h0)) / g;
+
+        Vector2 kayakVelocity = rb != null ? rb.linearVelocity : Vector2.zero;
+        Vector2 velocity = kayakVelocity + dir * (distance / flightTime);
+        StartCoroutine(ReleaseRoutine(velocity, vz, -1f));
+    }
+
+    IEnumerator ReleaseRoutine(Vector2 horizontalVelocity, float verticalSpeed, float blockTime)
+    {
+        releasing = true;
+        chargingShot = false;
+        chargingDribble = false;
+        if (animThrowParam) animator.SetTrigger("Throw");
+
+        yield return new WaitForSeconds(releaseDelay);
+
+        if (Ball != null)
+        {
+            Ball b = Ball;
+            Ball = null;
+            b.Release(horizontalVelocity, verticalSpeed, this, blockTime);
+        }
+
+        yield return new WaitForSeconds(0.3f);
+        releasing = false;
+    }
+
+    Goal FindTargetGoal(Vector2 dir)
+    {
+        Vector2 from = HoldPoint.position;
+        foreach (Goal goal in Goal.All)
+        {
+            Vector2 toGoal = (Vector2)goal.transform.position - from;
+            if (Vector2.Angle(dir, toGoal) <= aimAngle && toGoal.magnitude > 1f)
+                return goal;
+        }
+        return null;
+    }
+    float ComputeVerticalSpeed(Goal goal, Vector2 dir, float speed, float heightAtLine)
+    {
+        Vector2 from = HoldPoint.position;
+        if (Mathf.Abs(dir.x) < 0.05f) return 0f;
+
+        float distance = (goal.transform.position.x - from.x) / dir.x;
+        if (distance <= 0.5f) return 0f;
+
+        float t = distance / speed;
+        float vz = (heightAtLine - Ball.holdHeight + 0.5f * Ball.gravity * t * t) / t;
+        return Mathf.Clamp(vz, 0f, maxVerticalSpeed);
+    }
+
+    public void OnBallCaught(Ball ball)
+    {
+        Ball = ball;
+        chargingShot = false;
+        chargingDribble = false;
+        holdStartTime = Time.time;
+    }
+
+    public void OnBallLost()
+    {
+        Ball = null;
+        chargingShot = false;
+        chargingDribble = false;
+        if (shotMeter != null) shotMeter.Hide();
+    }
+    void OnDrawGizmosSelected()
+    {
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireSphere(transform.position, reachRadius);
+    }
+}
