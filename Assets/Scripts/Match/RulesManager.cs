@@ -1,0 +1,76 @@
+using UnityEngine;
+public class RulesManager : MonoBehaviour
+{
+    public float shotClockLength = 60f;
+    public bool resetOnFrameHit = true;   
+
+    public Ball ball;
+    public HUDController hud;
+    public string shotClockViolationText = "Atakos laikas baigesi!";
+
+    public float ShotClock { get; private set; }
+    public bool HasPossession { get; private set; }
+    public TeamSide PossessionTeam { get; private set; }
+
+    void Awake()
+    {
+        ShotClock = shotClockLength;
+    }
+
+    void OnEnable()
+    {
+        Ball.Caught += OnBallCaught;
+        Ball.GoalScored += OnGoalScored;
+        Ball.FrameHit += OnFrameHit;
+        Ball.BallReset += OnBallReset;
+    }
+
+    void OnDisable()
+    {
+        Ball.Caught -= OnBallCaught;
+        Ball.GoalScored -= OnGoalScored;
+        Ball.FrameHit -= OnFrameHit;
+        Ball.BallReset -= OnBallReset;
+    }
+
+    void Update()
+    {
+        bool clockRunning = GameManager.Instance == null || GameManager.Instance.ClockRunning;
+        if (!clockRunning || !HasPossession) return;
+
+        ShotClock -= Time.deltaTime;
+        if (ShotClock <= 0f) ShotClockViolation();
+    }
+    void OnBallCaught(BallHandler handler)
+    {
+        if (!HasPossession || handler.team != PossessionTeam)
+        {
+            HasPossession = true;
+            PossessionTeam = handler.team;
+            ShotClock = shotClockLength;
+        }
+    }
+
+    void OnFrameHit(Goal goal)
+    {
+        if (resetOnFrameHit) ShotClock = shotClockLength;
+    }
+
+    void OnGoalScored(Goal goal) { ClearPossession(); }
+    void OnBallReset() { ClearPossession(); }
+
+    void ClearPossession()
+    {
+        HasPossession = false;
+        ShotClock = shotClockLength;
+    }
+
+    void ShotClockViolation()
+    {
+        Debug.Log("Atakos laikas baigesi: komanda " + PossessionTeam);
+        ClearPossession();
+        if (hud != null) hud.ShowMessage(shotClockViolationText, 2f);
+
+        if (ball != null) ball.ResetToCenter();
+    }
+}

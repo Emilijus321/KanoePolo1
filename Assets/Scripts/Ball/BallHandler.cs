@@ -13,6 +13,7 @@ public class BallHandler : MonoBehaviour
     public Animator animator;
     public ShotMeter shotMeter;
     public bool playerControlled = true;
+    public TeamSide team = TeamSide.A;
 
     [Header("Pasiekiamumas")]
     public float reachRadius = 1.1f;

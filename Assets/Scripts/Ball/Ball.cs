@@ -38,6 +38,11 @@ public class Ball : MonoBehaviour
     public BallHandler Owner { get; private set; }
     public bool InNet { get; private set; }
 
+    public static event System.Action<BallHandler> Caught;
+    public static event System.Action<Goal> GoalScored;
+    public static event System.Action<Goal> FrameHit;
+    public static event System.Action BallReset;
+
     Rigidbody2D rb;
     Vector2 lastPosition;
     Vector3 startPosition;
@@ -145,6 +150,7 @@ public class Ball : MonoBehaviour
             if (hit == GoalHit.Goal)
             {
                 Debug.Log("IVARTIS! Vartai: " + goal.name);
+                GoalScored?.Invoke(goal);
                 StartCoroutine(StayInNet(goal, crossY));
                 return;
             }
@@ -152,6 +158,7 @@ public class Ball : MonoBehaviour
             if (hit == GoalHit.Post || hit == GoalHit.TopBar || hit == GoalHit.BottomBar)
             {
                 Debug.Log("Kamuolys atsimuse i vartu rema: " + hit);
+                FrameHit?.Invoke(goal);
                 BounceOffFrame(goal, hit, crossY);
                 return;
             }
@@ -206,6 +213,7 @@ public class Ball : MonoBehaviour
         Height = 0f;
         VerticalSpeed = 0f;
         lastPosition = rb.position;
+        BallReset?.Invoke();
     }
 
     void TryPickup()
@@ -235,6 +243,7 @@ public class Ball : MonoBehaviour
         rb.simulated = false;
         rb.linearVelocity = Vector2.zero;
         handler.OnBallCaught(this);
+        Caught?.Invoke(handler);
     }
     public void Release(Vector2 horizontalVelocity, float verticalSpeed, BallHandler thrower, float blockTime = -1f)
     {

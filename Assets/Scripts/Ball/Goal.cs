@@ -10,6 +10,7 @@ public class Goal : MonoBehaviour
     public float minHeight = 2f;       
     public float maxHeight = 3f;
     public float frameThickness = 0.15f;
+    public TeamSide defendingTeam = TeamSide.A;
 
     void OnEnable() { All.Add(this); }
     void OnDisable() { All.Remove(this); }
