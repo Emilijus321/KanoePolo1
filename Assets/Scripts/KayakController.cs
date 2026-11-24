@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 [RequireComponent(typeof(Rigidbody2D))]
 public class KayakController : MonoBehaviour
 {
-    [Header("Judėjimas")]
+    [Header("Judejimas")]
     public float paddleForce = 8f;
     public float backForce = 4f;
     public float turnSpeed = 120f;
@@ -13,20 +13,35 @@ public class KayakController : MonoBehaviour
     [Range(0f, 1f)]
     public float turnWhileHolding = 0.5f;
 
-    [Header("Animacija")]
-    public Animator animator;         
+    [Header("Sprintas (Left Shift)")]
+    public float sprintForce = 13f;           
+    public float sprintDistance = 17.5f;      
+    public float staminaRegenTime = 15f;        
+    public float regenDelay = 3f;            
+    [Range(0f, 1f)]
+    public float minStaminaToSprint = 0.25f;  
+    public float sprintAnimSpeed = 1.6f;     
+
+    [Header("Animacija ir rodikliai")]
+    public Animator animator;
+    public StaminaBar staminaBar;
+
+    public float Stamina { get; private set; } = 1f;
+    public bool IsSprinting { get; private set; }
+    public bool IsExhausted { get; private set; }
 
     Rigidbody2D rb;
     BallHandler ballHandler;
     float forwardInput;
     float turnInput;
+    float lastSprintTime = -10f;
 
     void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
         ballHandler = GetComponent<BallHandler>();
-        rb.gravityScale = 0f;         
-        rb.linearDamping = 1.5f;     
+        rb.gravityScale = 0f;
+        rb.linearDamping = 1.5f;
         rb.angularDamping = 3f;
     }
 
@@ -37,6 +52,7 @@ public class KayakController : MonoBehaviour
 
         forwardInput = (kb.wKey.isPressed ? 1f : 0f) - (kb.sKey.isPressed ? 1f : 0f);
         turnInput = (kb.aKey.isPressed ? 1f : 0f) - (kb.dKey.isPressed ? 1f : 0f);
+        bool sprintHeld = kb.leftShiftKey.isPressed;
 
         bool holdingBall = ballHandler != null && ballHandler.HasBall;
         if (holdingBall)
@@ -45,14 +61,29 @@ public class KayakController : MonoBehaviour
             turnInput *= turnWhileHolding;
         }
 
+        if (IsExhausted && Stamina >= minStaminaToSprint)
+            IsExhausted = false;
+
+        IsSprinting = sprintHeld && forwardInput > 0f && !holdingBall && !IsExhausted && Stamina > 0f;
+
         if (animator != null)
+        {
             animator.SetBool("IsPaddling", !holdingBall && (forwardInput != 0f || turnInput != 0f));
+            animator.speed = IsSprinting ? sprintAnimSpeed : 1f;
+        }
+
+        if (staminaBar != null)
+            staminaBar.SetValue(Stamina, IsExhausted);
     }
 
     void FixedUpdate()
     {
         Vector2 forward = -transform.up;
-        float force = forwardInput > 0f ? paddleForce : backForce;
+        float force;
+        if (forwardInput > 0f)
+            force = IsSprinting ? sprintForce : paddleForce;
+        else
+            force = backForce;
         rb.AddForce(forward * forwardInput * force);
 
         rb.MoveRotation(rb.rotation + turnInput * turnSpeed * Time.fixedDeltaTime);
@@ -60,5 +91,27 @@ public class KayakController : MonoBehaviour
         Vector2 right = transform.right;
         float sideways = Vector2.Dot(rb.linearVelocity, right);
         rb.AddForce(-right * sideways * sidewaysGrip);
+
+        UpdateStamina(Time.fixedDeltaTime);
+    }
+
+    void UpdateStamina(float dt)
+    {
+        if (IsSprinting)
+        {
+            float distance = rb.linearVelocity.magnitude * dt;
+            Stamina = Mathf.Max(0f, Stamina - distance / sprintDistance);
+            lastSprintTime = Time.time;
+
+            if (Stamina <= 0f)
+            {
+                IsExhausted = true;
+                IsSprinting = false;
+            }
+        }
+        else if (Time.time - lastSprintTime > regenDelay)
+        {
+            Stamina = Mathf.Min(1f, Stamina + dt / staminaRegenTime);
+        }
     }
 }
