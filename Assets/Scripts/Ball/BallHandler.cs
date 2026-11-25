@@ -96,9 +96,12 @@ public class BallHandler : MonoBehaviour
     void ReadInput()
     {
         Keyboard kb = Keyboard.current;
-        if (kb == null || !HasBall || releasing) return;
+        if (kb == null || !HasBall || releasing || PauseMenu.IsPaused) return;
 
-        if (kb.jKey.wasPressedThisFrame && !chargingDribble)
+        Mouse mouse = Mouse.current;
+        if (mouse == null) return;
+
+        if (mouse.leftButton.wasPressedThisFrame && !chargingDribble)
         {
             chargingShot = true;
             chargeStart = Time.time;
@@ -109,7 +112,7 @@ public class BallHandler : MonoBehaviour
             float meter = (Time.time - chargeStart) / meterFillTime;
             if (shotMeter != null) shotMeter.ShowCharging(meter, meter > 1f + lateTime / meterFillTime);
 
-            if (kb.jKey.wasReleasedThisFrame)
+            if (mouse.leftButton.wasReleasedThisFrame)
             {
                 chargingShot = false;
                 Shoot(meter);

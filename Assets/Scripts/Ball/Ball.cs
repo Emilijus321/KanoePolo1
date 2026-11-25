@@ -21,6 +21,10 @@ public class Ball : MonoBehaviour
     public float bounce = 0.25f;
     public float frameBounce = 0.5f;
 
+    [Header("Purslai")]
+    public GameObject splashPrefab;
+    public float minSplashSpeed = 2f;
+
     [Header("Paëmimas")]                    
     public float regrabDelay = 0.5f;                          
     public float holdHeight = 1.0f;                           
@@ -124,9 +128,15 @@ public class Ball : MonoBehaviour
         {
             Height = 0f;
             touchedWater = true;
+            if (-VerticalSpeed >= minSplashSpeed) SpawnSplash();
             VerticalSpeed = VerticalSpeed < -2f ? -VerticalSpeed * bounce : 0f;
             rb.linearVelocity *= 0.6f;
         }
+    }
+    void SpawnSplash()
+    {
+        if (splashPrefab == null) return;
+        Instantiate(splashPrefab, rb.position, Quaternion.identity);
     }
 
     void KeepInArea()
