@@ -52,13 +52,22 @@ public class BallHandler : MonoBehaviour
     public float dribbleChargeTime = 0.8f;
     public float dribbleVerticalSpeed = 2.5f;
 
+    [Header("Perdavimas (desinys peles – greitas, Q – aukstas)")]
+    public float passAngle = 60f;            
+    public float maxPassDistance = 20f;       
+    public float fastPassSpeed = 13f;      
+    public float lobApexHeight = 4f;          
+    public float catchHeight = 1f;
+
     public Ball Ball { get; private set; }
     public bool HasBall => Ball != null;
-    public bool CanCatch => !releasing;
+    public bool CanCatch => !releasing && !IsCapsized;
     public Transform HoldPoint => holdPoint != null ? holdPoint : transform;
     public Vector2 ReachCenter => transform.position;
+    public bool IsCapsized => capsize != null && capsize.IsCapsized;
 
     Rigidbody2D rb;
+    CapsizeController capsize;
     bool chargingShot;
     bool chargingDribble;
     bool releasing;
@@ -73,6 +82,7 @@ public class BallHandler : MonoBehaviour
     void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
+        capsize = GetComponent<CapsizeController>();
         if (animator == null) animator = GetComponent<Animator>();
         if (animator != null)
         {
@@ -96,7 +106,7 @@ public class BallHandler : MonoBehaviour
     void ReadInput()
     {
         Keyboard kb = Keyboard.current;
-        if (kb == null || !HasBall || releasing || PauseMenu.IsPaused) return;
+        if (kb == null || !HasBall || releasing || IsCapsized || PauseMenu.IsPaused) return;
 
         Mouse mouse = Mouse.current;
         if (mouse == null) return;
@@ -131,6 +141,12 @@ public class BallHandler : MonoBehaviour
             float power = Mathf.Clamp01((Time.time - chargeStart) / dribbleChargeTime);
             Dribble(power);
         }
+
+        if (!chargingShot && !chargingDribble)
+        {
+            if (mouse.rightButton.wasPressedThisFrame) Pass(false);
+            else if (kb.qKey.wasPressedThisFrame) Pass(true);
+        }
     }
     public ShotQuality EvaluateShot(float meter)
     {
@@ -143,7 +159,7 @@ public class BallHandler : MonoBehaviour
 
     public void Shoot(float meter)
     {
-        if (!HasBall || releasing) return;
+        if (!HasBall || releasing || IsCapsized) return;
 
         Vector2 dir = -transform.up;
         Goal goal = FindTargetGoal(dir);
@@ -193,7 +209,7 @@ public class BallHandler : MonoBehaviour
 
     public void Dribble(float power)
     {
-        if (!HasBall || releasing) return;
+        if (!HasBall || releasing || IsCapsized) return;
 
         Vector2 dir = -transform.up;
         float distance = Mathf.Lerp(minDribbleDistance, maxDribbleDistance, power);
@@ -206,6 +222,70 @@ public class BallHandler : MonoBehaviour
         Vector2 kayakVelocity = rb != null ? rb.linearVelocity : Vector2.zero;
         Vector2 velocity = kayakVelocity + dir * (distance / flightTime);
         StartCoroutine(ReleaseRoutine(velocity, vz, -1f));
+    }
+
+    public void Pass(bool lob)
+    {
+        if (!HasBall || releasing || IsCapsized) return;
+
+        Vector2 from = HoldPoint.position;
+        Vector2 forward = -transform.up;
+        float g = Ball.gravity;
+        float h0 = Ball.holdHeight;
+        BallHandler target = FindPassTarget(forward);
+
+        if (target == null)
+        {
+            float freeVz = lob ? Mathf.Sqrt(2f * g * Mathf.Max(0.1f, lobApexHeight - h0)) : passVerticalSpeed;
+            float freeSpeed = lob ? fastPassSpeed * 0.6f : fastPassSpeed;
+            StartCoroutine(ReleaseRoutine(forward * freeSpeed, freeVz, -1f));
+            return;
+        }
+
+        Vector2 to = target.ReachCenter;
+        float vz;
+        float flightTime;
+
+        if (lob)
+        {
+            vz = Mathf.Sqrt(2f * g * Mathf.Max(0.1f, lobApexHeight - h0));
+            flightTime = (vz + Mathf.Sqrt(vz * vz + 2f * g * (h0 - catchHeight))) / g;
+        }
+        else
+        {
+            flightTime = Vector2.Distance(from, to) / fastPassSpeed;
+            vz = (catchHeight - h0 + 0.5f * g * flightTime * flightTime) / flightTime;
+        }
+
+        Rigidbody2D targetRb = target.GetComponent<Rigidbody2D>();
+        if (targetRb != null) to += targetRb.linearVelocity * flightTime;
+
+        Vector2 velocity = (to - from) / flightTime;
+        StartCoroutine(ReleaseRoutine(velocity, vz, -1f));
+    }
+
+    BallHandler FindPassTarget(Vector2 forward)
+    {
+        Vector2 from = HoldPoint.position;
+        BallHandler best = null;
+        float bestAngle = passAngle;
+
+        foreach (BallHandler h in All)
+        {
+            if (h == this || h.team != team) continue;
+
+            Vector2 toMate = h.ReachCenter - from;
+            float distance = toMate.magnitude;
+            if (distance < 1.5f || distance > maxPassDistance) continue;
+
+            float angle = Vector2.Angle(forward, toMate);
+            if (angle < bestAngle)
+            {
+                bestAngle = angle;
+                best = h;
+            }
+        }
+        return best;
     }
 
     IEnumerator ReleaseRoutine(Vector2 horizontalVelocity, float verticalSpeed, float blockTime)

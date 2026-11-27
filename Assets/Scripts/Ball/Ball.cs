@@ -92,7 +92,7 @@ public class Ball : MonoBehaviour
         if (Owner != null)
             transform.position = Owner.HoldPoint.position;
 
-        bool visible = Owner == null || !hideWhileHeld;
+        bool visible = Owner == null || (!hideWhileHeld && !Owner.IsCapsized);
         SetVisible(visual, visible);
         SetVisible(shadow, visible);
         if (visualRenderer != null)
@@ -255,6 +255,23 @@ public class Ball : MonoBehaviour
         handler.OnBallCaught(this);
         Caught?.Invoke(handler);
     }
+
+    public void DropAt(Vector2 position, BallHandler formerOwner, float blockTime)
+    {
+        if (Owner != null) Owner.OnBallLost();
+        Owner = null;
+        transform.position = position;
+        rb.simulated = true;
+        rb.position = position;
+        rb.linearVelocity = Vector2.zero;
+        Height = 0f;
+        VerticalSpeed = 0f;
+        touchedWater = true;
+        blockedHandler = formerOwner;
+        blockedUntil = Time.time + blockTime;
+        lastPosition = position;
+    }
+
     public void Release(Vector2 horizontalVelocity, float verticalSpeed, BallHandler thrower, float blockTime = -1f)
     {
         Owner = null;

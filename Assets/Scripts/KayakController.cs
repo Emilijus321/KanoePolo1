@@ -23,6 +23,7 @@ public class KayakController : MonoBehaviour
     public float sprintAnimSpeed = 1.6f;     
 
     [Header("Animacija ir rodikliai")]
+    public bool playerControlled = true; //tesst
     public Animator animator;
     public StaminaBar staminaBar;
 
@@ -32,9 +33,19 @@ public class KayakController : MonoBehaviour
 
     Rigidbody2D rb;
     BallHandler ballHandler;
+    CapsizeController capsize;
     float forwardInput;
     float turnInput;
     float lastSprintTime = -10f;
+
+    float aiForward;
+    float aiTurn;
+
+    public void SetAIInput(float forward, float turn)
+    {
+        aiForward = Mathf.Clamp(forward, -1f, 1f);
+        aiTurn = Mathf.Clamp(turn, -1f, 1f);
+    }
 
     void Awake()
     {
@@ -49,6 +60,34 @@ public class KayakController : MonoBehaviour
     {
         var kb = Keyboard.current;
         if (kb == null || PauseMenu.IsPaused) return;
+
+        if (capsize != null && capsize.IsCapsized)
+        {
+            forwardInput = 0f;
+            turnInput = 0f;
+            IsSprinting = false;
+            if (animator != null)
+            {
+                animator.SetBool("IsPaddling", false);
+                animator.speed = 1f;
+            }
+            return;
+        }
+
+        if (!playerControlled)
+        {
+            forwardInput = aiForward;
+            turnInput = aiTurn;
+
+            if (ballHandler != null && ballHandler.HasBall)
+            {
+                forwardInput = 0f;
+                turnInput *= turnWhileHolding;
+            }
+
+            IsSprinting = false;
+            return;
+        }
 
         forwardInput = (kb.wKey.isPressed ? 1f : 0f) - (kb.sKey.isPressed ? 1f : 0f);
         turnInput = (kb.aKey.isPressed ? 1f : 0f) - (kb.dKey.isPressed ? 1f : 0f);
