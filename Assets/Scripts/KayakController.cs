@@ -14,16 +14,16 @@ public class KayakController : MonoBehaviour
     public float turnWhileHolding = 0.5f;
 
     [Header("Sprintas (Left Shift)")]
-    public float sprintForce = 13f;           
-    public float sprintDistance = 17.5f;      
-    public float staminaRegenTime = 15f;        
-    public float regenDelay = 3f;            
+    public float sprintForce = 13f;
+    public float sprintDistance = 17.5f;
+    public float staminaRegenTime = 15f;
+    public float regenDelay = 3f;
     [Range(0f, 1f)]
-    public float minStaminaToSprint = 0.25f;  
-    public float sprintAnimSpeed = 1.6f;     
+    public float minStaminaToSprint = 0.25f;
+    public float sprintAnimSpeed = 1.6f;
 
     [Header("Animacija ir rodikliai")]
-    public bool playerControlled = true; //tesst
+    public bool playerControlled = true;
     public Animator animator;
     public StaminaBar staminaBar;
 
@@ -34,6 +34,7 @@ public class KayakController : MonoBehaviour
     Rigidbody2D rb;
     BallHandler ballHandler;
     CapsizeController capsize;
+    Goalkeeper goalkeeper;
     float forwardInput;
     float turnInput;
     float lastSprintTime = -10f;
@@ -51,6 +52,8 @@ public class KayakController : MonoBehaviour
     {
         rb = GetComponent<Rigidbody2D>();
         ballHandler = GetComponent<BallHandler>();
+        capsize = GetComponent<CapsizeController>();
+        goalkeeper = GetComponent<Goalkeeper>();
         rb.gravityScale = 0f;
         rb.linearDamping = 1.5f;
         rb.angularDamping = 3f;
@@ -61,7 +64,10 @@ public class KayakController : MonoBehaviour
         var kb = Keyboard.current;
         if (kb == null || PauseMenu.IsPaused) return;
 
-        if (capsize != null && capsize.IsCapsized)
+        bool capsized = capsize != null && capsize.IsCapsized;
+        bool inGoal = goalkeeper != null && goalkeeper.LocksMovement;
+
+        if (capsized || inGoal)
         {
             forwardInput = 0f;
             turnInput = 0f;
@@ -71,6 +77,7 @@ public class KayakController : MonoBehaviour
                 animator.SetBool("IsPaddling", false);
                 animator.speed = 1f;
             }
+            if (staminaBar != null) staminaBar.SetValue(Stamina, IsExhausted);
             return;
         }
 
@@ -117,6 +124,12 @@ public class KayakController : MonoBehaviour
 
     void FixedUpdate()
     {
+        if (goalkeeper != null && goalkeeper.LocksMovement)
+        {
+            UpdateStamina(Time.fixedDeltaTime);
+            return;
+        }
+
         Vector2 forward = -transform.up;
         float force;
         if (forwardInput > 0f)

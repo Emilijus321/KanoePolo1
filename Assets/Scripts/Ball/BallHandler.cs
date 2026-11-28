@@ -177,7 +177,8 @@ public class BallHandler : MonoBehaviour
         Debug.Log("Metimas: " + quality);
 
         Vector2 from = HoldPoint.position;
-        Vector2 aim = ((Vector2)goal.transform.position - from).normalized;
+        Vector2 aimPoint = Goalkeeper.GetShotTarget(goal, from);
+        Vector2 aim = (aimPoint - from).normalized;
         float speed = shotSpeed;
         float heightError = 0f;
         float angleError = 0f;
@@ -204,6 +205,7 @@ public class BallHandler : MonoBehaviour
 
         aim = Quaternion.Euler(0f, 0f, angleError) * aim;
         float vz = ComputeVerticalSpeed(goal, aim, speed, targetHeight + heightError);
+        Ball.MarkShot(quality, Vector2.Distance(from, goal.transform.position));
         StartCoroutine(ReleaseRoutine(aim * speed, vz, -1f));
     }
 

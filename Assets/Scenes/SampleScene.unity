@@ -136,6 +136,8 @@ GameObject:
   - component: {fileID: 5470853}
   - component: {fileID: 5470852}
   - component: {fileID: 5470851}
+  - component: {fileID: 5470860}
+  - component: {fileID: 5470861}
   m_Layer: 0
   m_Name: Opponent
   m_TagString: Untagged
@@ -393,7 +395,7 @@ SpriteRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: 1860abe29e4948a408d4d883fa08e862, type: 3}
-  m_Color: {r: 1, g: 0.6901961, b: 0.6901961, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -419,6 +421,51 @@ Transform:
   - {fileID: 1729865348}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 90}
+--- !u!114 &5470860
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5470850}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14085bfcd610a9c4bad14eee19a33351, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VestColor
+  vestColor: {r: 0.7764706, g: 0.15686275, b: 0.15686275, a: 1}
+  blueThreshold: 0.25
+--- !u!114 &5470861
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5470850}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f8ad93c77e651d4f9f7ce10f4bdb2b0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Goalkeeper
+  enterDistance: 4
+  startInGoal: 1
+  distanceFromLine: 0.4
+  moveSpeed: 3
+  rotateSpeed: 180
+  blockHalfWidth: 0.45
+  blockMinHeight: 1.3
+  blockMaxHeight: 3.2
+  otherSaveChance: 0.9
+  reboundSpeed: 4
+  closeDistance: 3
+  farDistance: 12
+  minSaveChance: 0.2
+  perfectSave: {x: 0.2, y: 0.5}
+  goodSave: {x: 0.35, y: 0.65}
+  okSave: {x: 0.5, y: 0.8}
+  lateSave: {x: 0.6, y: 0.85}
+  poorSave: {x: 0.9, y: 0.95}
+  animator: {fileID: 0}
 --- !u!1 &43011857
 GameObject:
   m_ObjectHideFlags: 0
@@ -1155,9 +1202,10 @@ GameObject:
   - component: {fileID: 318760161}
   - component: {fileID: 318760160}
   - component: {fileID: 318760159}
-  - component: {fileID: 318760162}
   - component: {fileID: 318760163}
   - component: {fileID: 318760164}
+  - component: {fileID: 318760165}
+  - component: {fileID: 318760166}
   m_Layer: 0
   m_Name: Kayak
   m_TagString: Untagged
@@ -1267,7 +1315,7 @@ MonoBehaviour:
   minStaminaToSprint: 0.25
   sprintAnimSpeed: 1.6
   playerControlled: 1
-  animator: {fileID: 318760162}
+  animator: {fileID: 318760166}
   staminaBar: {fileID: 301744463}
 --- !u!70 &318760160
 CapsuleCollider2D:
@@ -1333,28 +1381,6 @@ Rigidbody2D:
   m_SleepingMode: 1
   m_CollisionDetection: 0
   m_Constraints: 0
---- !u!95 &318760162
-Animator:
-  serializedVersion: 7
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 318760156}
-  m_Enabled: 1
-  m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: 08402e2081b253944959c7902acec5d7, type: 2}
-  m_CullingMode: 0
-  m_UpdateMode: 0
-  m_ApplyRootMotion: 0
-  m_LinearVelocityBlending: 0
-  m_StabilizeFeet: 0
-  m_AnimatePhysics: 0
-  m_WarningMessage: 
-  m_HasTransformHierarchy: 1
-  m_AllowConstantClipSamplingOptimization: 1
-  m_KeepAnimatorStateOnDisable: 0
-  m_WriteDefaultValuesOnDisable: 0
 --- !u!114 &318760163
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1427,6 +1453,59 @@ MonoBehaviour:
   kayakRenderer: {fileID: 0}
   animationFallsLeft: 1
   capsizedTint: {r: 1, g: 1, b: 1, a: 1}
+--- !u!114 &318760165
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 318760156}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f8ad93c77e651d4f9f7ce10f4bdb2b0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Goalkeeper
+  enterDistance: 4
+  startInGoal: 0
+  distanceFromLine: 0.4
+  moveSpeed: 3
+  rotateSpeed: 180
+  blockHalfWidth: 0.45
+  blockMinHeight: 1.3
+  blockMaxHeight: 3.2
+  otherSaveChance: 0.9
+  reboundSpeed: 4
+  closeDistance: 3
+  farDistance: 12
+  minSaveChance: 0.2
+  perfectSave: {x: 0.2, y: 0.5}
+  goodSave: {x: 0.35, y: 0.65}
+  okSave: {x: 0.5, y: 0.8}
+  lateSave: {x: 0.6, y: 0.85}
+  poorSave: {x: 0.9, y: 0.95}
+  animator: {fileID: 0}
+--- !u!95 &318760166
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 318760156}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 08402e2081b253944959c7902acec5d7, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &321875346
 GameObject:
   m_ObjectHideFlags: 0
@@ -3936,6 +4015,7 @@ GameObject:
   - component: {fileID: 1124773027}
   - component: {fileID: 1124773026}
   - component: {fileID: 1124773034}
+  - component: {fileID: 1124773035}
   m_Layer: 0
   m_Name: Teammate
   m_TagString: Untagged
@@ -4187,7 +4267,7 @@ Transform:
   m_GameObject: {fileID: 1124773025}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0.7071068, w: 0.7071068}
-  m_LocalPosition: {x: 5, y: 5, z: 0}
+  m_LocalPosition: {x: -16.5, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -4219,6 +4299,37 @@ MonoBehaviour:
   kayakRenderer: {fileID: 0}
   animationFallsLeft: 1
   capsizedTint: {r: 1, g: 1, b: 1, a: 1}
+--- !u!114 &1124773035
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1124773025}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f8ad93c77e651d4f9f7ce10f4bdb2b0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Goalkeeper
+  enterDistance: 4
+  startInGoal: 1
+  distanceFromLine: 0.4
+  moveSpeed: 3
+  rotateSpeed: 180
+  blockHalfWidth: 0.45
+  blockMinHeight: 1.3
+  blockMaxHeight: 3.2
+  otherSaveChance: 0.9
+  reboundSpeed: 4
+  closeDistance: 3
+  farDistance: 12
+  minSaveChance: 0.2
+  perfectSave: {x: 0.2, y: 0.5}
+  goodSave: {x: 0.35, y: 0.65}
+  okSave: {x: 0.5, y: 0.8}
+  lateSave: {x: 0.6, y: 0.85}
+  poorSave: {x: 0.9, y: 0.95}
+  animator: {fileID: 0}
 --- !u!1 &1210369749
 GameObject:
   m_ObjectHideFlags: 0

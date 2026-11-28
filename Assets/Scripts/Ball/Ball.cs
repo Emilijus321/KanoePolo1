@@ -5,19 +5,19 @@ using UnityEngine;
 public class Ball : MonoBehaviour
 {
     [Header("Vaizdas")]
-    public Transform visual;                               
-    public Transform shadow;                                   
+    public Transform visual;
+    public Transform shadow;
     public Vector2 shadowOffsetPerMeter = new Vector2(0.14f, -0.22f);
-    public float scalePerMeter = 0.08f;                        
-    public float spinFactor = 60f;                             
+    public float scalePerMeter = 0.08f;
+    public float spinFactor = 60f;
     public bool hideWhileHeld = true;
     public int normalSortingOrder = 6;
     public int inNetSortingOrder = 4;
 
     [Header("Fizika")]
     public float gravity = 9.81f;
-    public float airDamping = 0.1f;                             
-    public float waterDamping = 2.5f;                          
+    public float airDamping = 0.1f;
+    public float waterDamping = 2.5f;
     public float bounce = 0.25f;
     public float frameBounce = 0.5f;
 
@@ -25,15 +25,15 @@ public class Ball : MonoBehaviour
     public GameObject splashPrefab;
     public float minSplashSpeed = 2f;
 
-    [Header("Paëmimas")]                    
-    public float regrabDelay = 0.5f;                          
-    public float holdHeight = 1.0f;                           
+    [Header("Paemimas")]
+    public float regrabDelay = 0.5f;
+    public float holdHeight = 1.0f;
 
     [Header("Ribos (vandens plotas)")]
     public Vector2 areaMin = new Vector2(-22f, -14f);
     public Vector2 areaMax = new Vector2(22f, 14f);
 
-    [Header("Ávartis")]
+    [Header("Ivartis")]
     public float netDepth = 0.35f;
     public float timeInNet = 2f;
 
@@ -41,6 +41,10 @@ public class Ball : MonoBehaviour
     public float VerticalSpeed { get; private set; }
     public BallHandler Owner { get; private set; }
     public bool InNet { get; private set; }
+
+    public bool IsShot { get; private set; }
+    public ShotQuality ShotQuality { get; private set; }
+    public float ShotDistance { get; private set; }
 
     public static event System.Action<BallHandler> Caught;
     public static event System.Action<Goal> GoalScored;
@@ -133,6 +137,7 @@ public class Ball : MonoBehaviour
             rb.linearVelocity *= 0.6f;
         }
     }
+
     void SpawnSplash()
     {
         if (splashPrefab == null) return;
@@ -153,6 +158,9 @@ public class Ball : MonoBehaviour
 
     void CheckGoals()
     {
+        foreach (Goalkeeper gk in Goalkeeper.All)
+            if (gk.TryBlock(this, lastPosition, rb.position, Height)) return;
+
         foreach (Goal goal in Goal.All)
         {
             GoalHit hit = goal.Check(lastPosition, rb.position, Height, out float crossY);
@@ -214,6 +222,7 @@ public class Ball : MonoBehaviour
         StopAllCoroutines();
         if (Owner != null) Owner.OnBallLost();
         Owner = null;
+        IsShot = false;
         InNet = false;
         blockedHandler = null;
         rb.simulated = true;
@@ -250,6 +259,7 @@ public class Ball : MonoBehaviour
     void Attach(BallHandler handler)
     {
         Owner = handler;
+        IsShot = false;
         rb.simulated = false;
         rb.linearVelocity = Vector2.zero;
         handler.OnBallCaught(this);
@@ -260,6 +270,7 @@ public class Ball : MonoBehaviour
     {
         if (Owner != null) Owner.OnBallLost();
         Owner = null;
+        IsShot = false;
         transform.position = position;
         rb.simulated = true;
         rb.position = position;
@@ -286,5 +297,22 @@ public class Ball : MonoBehaviour
         blockedUntil = Time.time + (blockTime >= 0f ? blockTime : regrabDelay);
         touchedWater = false;
         lastPosition = start;
+    }
+
+    public void MarkShot(ShotQuality quality, float distance)
+    {
+        IsShot = true;
+        ShotQuality = quality;
+        ShotDistance = distance;
+    }
+
+    public void Deflect(Vector2 position, Vector2 velocity, float verticalSpeed)
+    {
+        transform.position = position;
+        rb.position = position;
+        rb.linearVelocity = velocity;
+        VerticalSpeed = verticalSpeed;
+        lastPosition = position;
+        IsShot = false;
     }
 }

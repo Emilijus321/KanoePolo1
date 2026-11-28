@@ -6,11 +6,13 @@ public class Goal : MonoBehaviour
 {
     public static readonly List<Goal> All = new List<Goal>();
 
-    public float halfWidth = 0.75f;     
-    public float minHeight = 2f;       
+    public float halfWidth = 0.75f;
+    public float minHeight = 2f;
     public float maxHeight = 3f;
     public float frameThickness = 0.15f;
     public TeamSide defendingTeam = TeamSide.A;
+
+    public float HalfWidthWorld => halfWidth * Mathf.Abs(transform.lossyScale.y);
 
     void OnEnable() { All.Add(this); }
     void OnDisable() { All.Remove(this); }
@@ -27,7 +29,7 @@ public class Goal : MonoBehaviour
         float t = (lineX - from.x) / (to.x - from.x);
         crossY = Mathf.Lerp(from.y, to.y, t);
 
-        float half = halfWidth * Mathf.Abs(transform.lossyScale.y);
+        float half = HalfWidthWorld;
         float side = Mathf.Abs(crossY - transform.position.y);
         float ft = frameThickness;
 
