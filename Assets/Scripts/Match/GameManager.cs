@@ -17,6 +17,7 @@ public class GameManager : MonoBehaviour
     public Ball ball;
     public ScoreManager score;
     public HUDController hud;
+    public BallSprint ballSprint;
 
     [Header("Uzrasai (Inspector'iuje galima rasyti su lietuviskomis raidemis)")]
     public string periodStartText = "{0} kelinys";
@@ -70,6 +71,9 @@ public class GameManager : MonoBehaviour
         TimeLeft = periodLength;
         if (hud != null) hud.ShowMessage(string.Format(periodStartText, CurrentPeriod), startDelay);
         yield return new WaitForSeconds(startDelay);
+
+        if (ballSprint != null) yield return StartCoroutine(ballSprint.Run());
+
         State = MatchState.Playing;
     }
 

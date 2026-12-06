@@ -45,6 +45,7 @@ public class Ball : MonoBehaviour
     public bool IsShot { get; private set; }
     public ShotQuality ShotQuality { get; private set; }
     public float ShotDistance { get; private set; }
+    public bool PickupLocked { get; set; }
 
     public static event System.Action<BallHandler> Caught;
     public static event System.Action<Goal> GoalScored;
@@ -87,7 +88,7 @@ public class Ball : MonoBehaviour
         rb.linearDamping = Height > 0.01f ? airDamping : waterDamping;
         KeepInArea();
         CheckGoals();
-        if (!InNet) TryPickup();
+        if (!InNet && !PickupLocked) TryPickup();
         lastPosition = rb.position;
     }
 
@@ -223,6 +224,7 @@ public class Ball : MonoBehaviour
         if (Owner != null) Owner.OnBallLost();
         Owner = null;
         IsShot = false;
+        PickupLocked = false;
         InNet = false;
         blockedHandler = null;
         rb.simulated = true;
@@ -314,5 +316,28 @@ public class Ball : MonoBehaviour
         VerticalSpeed = verticalSpeed;
         lastPosition = position;
         IsShot = false;
+    }
+
+    public void ThrowIn(Vector2 position, float height)
+    {
+        StopAllCoroutines();
+        if (Owner != null) Owner.OnBallLost();
+        Owner = null;
+        IsShot = false;
+        InNet = false;
+        blockedHandler = null;
+        rb.simulated = true;
+        transform.position = position;
+        rb.position = position;
+        rb.linearVelocity = Vector2.zero;
+        Height = height;
+        VerticalSpeed = 0f;
+        touchedWater = false;
+        lastPosition = position;
+    }
+    public void GiveTo(BallHandler handler)
+    {
+        PickupLocked = false;
+        if (Owner == null && handler != null) Attach(handler);
     }
 }

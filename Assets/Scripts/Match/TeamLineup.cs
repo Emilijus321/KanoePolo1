@@ -40,21 +40,22 @@ public class TeamLineup : MonoBehaviour
 
         int count = players.Count;
         int middle = count / 2;
-        int otherIndex = 0;
 
-        for (int slot = 0; slot < count; slot++)
+        List<int> slotOrder = new List<int> { middle };
+        for (int d = 1; slotOrder.Count < count; d++)
         {
-            float y = goalPos.y + (slot - (count - 1) / 2f) * spacing;
+            if (middle - d >= 0) slotOrder.Add(middle - d);
+            if (middle + d < count && slotOrder.Count < count) slotOrder.Add(middle + d);
+        }
 
-            if (slot == middle)
-            {
+        for (int k = 0; k < count; k++)
+        {
+            float y = goalPos.y + (slotOrder[k] - (count - 1) / 2f) * spacing;
+
+            if (k == 0)
                 Place(keeper, new Vector2(lineX + outward * goalkeeperCloser, y), facing);
-            }
             else
-            {
-                Place(others[otherIndex], new Vector2(lineX, y), facing);
-                otherIndex++;
-            }
+                Place(others[k - 1], new Vector2(lineX, y), facing);
         }
     }
 

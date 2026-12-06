@@ -18,6 +18,7 @@ public class PlayerSwitcher : MonoBehaviour
     public Vector2 markerOffset = Vector2.zero;
 
     public BallHandler Current { get; private set; }
+    public bool Locked { get; set; }
     int index;
 
     void OnEnable()
@@ -39,7 +40,7 @@ public class PlayerSwitcher : MonoBehaviour
 
     void Update()
     {
-        if (PauseMenu.IsPaused || players.Count < 2) return;
+        if (Locked || PauseMenu.IsPaused || players.Count < 2) return;
 
         Keyboard kb = Keyboard.current;
         if (kb != null && kb.tabKey.wasPressedThisFrame)
