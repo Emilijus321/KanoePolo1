@@ -138,6 +138,7 @@ GameObject:
   - component: {fileID: 5470860}
   - component: {fileID: 5470861}
   - component: {fileID: 5470862}
+  - component: {fileID: 5470863}
   m_Layer: 0
   m_Name: B1
   m_TagString: Untagged
@@ -471,6 +472,23 @@ MonoBehaviour:
   steerAngle: 25
   aiSkill: 0.6
   aiReaction: {x: 0.15, y: 0.45}
+--- !u!114 &5470863
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5470850}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee91b3a8383f63241871a1b876d96fc4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerAI
+  arriveRadius: 0.8
+  slowRadius: 3
+  steerAngle: 30
+  faceTolerance: 10
+  capsizeTriesPerSecond: 1.2
 --- !u!1 &14228661
 GameObject:
   m_ObjectHideFlags: 0
@@ -1255,6 +1273,7 @@ GameObject:
   - component: {fileID: 113622257}
   - component: {fileID: 113622256}
   - component: {fileID: 113622267}
+  - component: {fileID: 113622268}
   m_Layer: 0
   m_Name: B2
   m_TagString: Untagged
@@ -1588,6 +1607,23 @@ MonoBehaviour:
   steerAngle: 25
   aiSkill: 0.6
   aiReaction: {x: 0.15, y: 0.45}
+--- !u!114 &113622268
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 113622255}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee91b3a8383f63241871a1b876d96fc4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerAI
+  arriveRadius: 0.8
+  slowRadius: 3
+  steerAngle: 30
+  faceTolerance: 10
+  capsizeTriesPerSecond: 1.2
 --- !u!1 &195015728
 GameObject:
   m_ObjectHideFlags: 0
@@ -1607,6 +1643,8 @@ GameObject:
   - component: {fileID: 195015737}
   - component: {fileID: 195015738}
   - component: {fileID: 195015739}
+  - component: {fileID: 195015741}
+  - component: {fileID: 195015740}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -1941,6 +1979,86 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &195015740
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 195015728}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 67919e75ab29f8340a99e9aaf9fa7356, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TeamAI
+  team: 1
+  players:
+  - {fileID: 5470863}
+  - {fileID: 113622268}
+  - {fileID: 601700262}
+  - {fileID: 1781563101}
+  - {fileID: 1050638447}
+  ball: {fileID: 0}
+  ballSprint: {fileID: 0}
+  lowDefender: {x: 2.5, y: 1.8}
+  highDefender: {x: 5, y: 4.5}
+  zoneShift: 0.35
+  maxZoneShift: 2.5
+  pressDistance: 8
+  centerSpot: {x: 8, y: 0}
+  wingWide: {x: 7, y: 6}
+  wingCut: {x: 4.5, y: 2.5}
+  cutCycle: 4
+  pushSideOffset: 1.2
+  pushSearchRadius: 4
+  holdTime: {x: 0.5, y: 1.4}
+  shootMinDistance: 3.5
+  shootMaxDistance: 7.5
+  shootMaxSide: 4.5
+  perfectChance: 0.25
+  goodChance: 0.35
+  okChance: 0.3
+  chasers: 1
+--- !u!114 &195015741
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 195015728}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 67919e75ab29f8340a99e9aaf9fa7356, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TeamAI
+  team: 0
+  players:
+  - {fileID: 318760168}
+  - {fileID: 571869558}
+  - {fileID: 224803958}
+  - {fileID: 1662779332}
+  - {fileID: 1382500648}
+  ball: {fileID: 0}
+  ballSprint: {fileID: 0}
+  lowDefender: {x: 2.5, y: 1.8}
+  highDefender: {x: 5, y: 4.5}
+  zoneShift: 0.35
+  maxZoneShift: 2.5
+  pressDistance: 8
+  centerSpot: {x: 8, y: 0}
+  wingWide: {x: 7, y: 6}
+  wingCut: {x: 4.5, y: 2.5}
+  cutCycle: 4
+  pushSideOffset: 1.2
+  pushSearchRadius: 4
+  holdTime: {x: 0.5, y: 1.4}
+  shootMinDistance: 3.5
+  shootMaxDistance: 7.5
+  shootMaxSide: 4.5
+  perfectChance: 0.25
+  goodChance: 0.35
+  okChance: 0.3
+  chasers: 1
 --- !u!1 &206265358
 GameObject:
   m_ObjectHideFlags: 0
@@ -2039,6 +2157,7 @@ GameObject:
   - component: {fileID: 224803949}
   - component: {fileID: 224803948}
   - component: {fileID: 224803957}
+  - component: {fileID: 224803958}
   m_Layer: 0
   m_Name: A3
   m_TagString: Untagged
@@ -2360,6 +2479,23 @@ MonoBehaviour:
   steerAngle: 25
   aiSkill: 0.6
   aiReaction: {x: 0.15, y: 0.45}
+--- !u!114 &224803958
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 224803947}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee91b3a8383f63241871a1b876d96fc4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerAI
+  arriveRadius: 0.8
+  slowRadius: 3
+  steerAngle: 30
+  faceTolerance: 10
+  capsizeTriesPerSecond: 1.2
 --- !u!1 &239220542
 GameObject:
   m_ObjectHideFlags: 0
@@ -2762,6 +2898,7 @@ GameObject:
   - component: {fileID: 318760165}
   - component: {fileID: 318760166}
   - component: {fileID: 318760167}
+  - component: {fileID: 318760168}
   m_Layer: 0
   m_Name: A1
   m_TagString: Untagged
@@ -3083,6 +3220,23 @@ MonoBehaviour:
   steerAngle: 25
   aiSkill: 0.6
   aiReaction: {x: 0.15, y: 0.45}
+--- !u!114 &318760168
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 318760156}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee91b3a8383f63241871a1b876d96fc4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerAI
+  arriveRadius: 0.8
+  slowRadius: 3
+  steerAngle: 30
+  faceTolerance: 10
+  capsizeTriesPerSecond: 1.2
 --- !u!1 &321875346
 GameObject:
   m_ObjectHideFlags: 0
@@ -5300,6 +5454,7 @@ GameObject:
   - component: {fileID: 571869549}
   - component: {fileID: 571869548}
   - component: {fileID: 571869557}
+  - component: {fileID: 571869558}
   m_Layer: 0
   m_Name: A2
   m_TagString: Untagged
@@ -5621,6 +5776,23 @@ MonoBehaviour:
   steerAngle: 25
   aiSkill: 0.6
   aiReaction: {x: 0.15, y: 0.45}
+--- !u!114 &571869558
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 571869547}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee91b3a8383f63241871a1b876d96fc4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerAI
+  arriveRadius: 0.8
+  slowRadius: 3
+  steerAngle: 30
+  faceTolerance: 10
+  capsizeTriesPerSecond: 1.2
 --- !u!1 &601700249
 GameObject:
   m_ObjectHideFlags: 0
@@ -5640,6 +5812,7 @@ GameObject:
   - component: {fileID: 601700251}
   - component: {fileID: 601700250}
   - component: {fileID: 601700261}
+  - component: {fileID: 601700262}
   m_Layer: 0
   m_Name: B3
   m_TagString: Untagged
@@ -5973,6 +6146,23 @@ MonoBehaviour:
   steerAngle: 25
   aiSkill: 0.6
   aiReaction: {x: 0.15, y: 0.45}
+--- !u!114 &601700262
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 601700249}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee91b3a8383f63241871a1b876d96fc4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerAI
+  arriveRadius: 0.8
+  slowRadius: 3
+  steerAngle: 30
+  faceTolerance: 10
+  capsizeTriesPerSecond: 1.2
 --- !u!1 &617980221
 GameObject:
   m_ObjectHideFlags: 0
@@ -7692,6 +7882,7 @@ GameObject:
   - component: {fileID: 1050638436}
   - component: {fileID: 1050638435}
   - component: {fileID: 1050638446}
+  - component: {fileID: 1050638447}
   m_Layer: 0
   m_Name: B5
   m_TagString: Untagged
@@ -8025,6 +8216,23 @@ MonoBehaviour:
   steerAngle: 25
   aiSkill: 0.6
   aiReaction: {x: 0.15, y: 0.45}
+--- !u!114 &1050638447
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1050638434}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee91b3a8383f63241871a1b876d96fc4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerAI
+  arriveRadius: 0.8
+  slowRadius: 3
+  steerAngle: 30
+  faceTolerance: 10
+  capsizeTriesPerSecond: 1.2
 --- !u!1 &1077794107
 GameObject:
   m_ObjectHideFlags: 0
@@ -8800,6 +9008,7 @@ GameObject:
   - component: {fileID: 1382500639}
   - component: {fileID: 1382500638}
   - component: {fileID: 1382500647}
+  - component: {fileID: 1382500648}
   m_Layer: 0
   m_Name: A5
   m_TagString: Untagged
@@ -9121,6 +9330,23 @@ MonoBehaviour:
   steerAngle: 25
   aiSkill: 0.6
   aiReaction: {x: 0.15, y: 0.45}
+--- !u!114 &1382500648
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1382500637}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee91b3a8383f63241871a1b876d96fc4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerAI
+  arriveRadius: 0.8
+  slowRadius: 3
+  steerAngle: 30
+  faceTolerance: 10
+  capsizeTriesPerSecond: 1.2
 --- !u!1 &1473592017
 GameObject:
   m_ObjectHideFlags: 0
@@ -9780,6 +10006,7 @@ GameObject:
   - component: {fileID: 1662779323}
   - component: {fileID: 1662779322}
   - component: {fileID: 1662779331}
+  - component: {fileID: 1662779332}
   m_Layer: 0
   m_Name: A4
   m_TagString: Untagged
@@ -10101,6 +10328,23 @@ MonoBehaviour:
   steerAngle: 25
   aiSkill: 0.6
   aiReaction: {x: 0.15, y: 0.45}
+--- !u!114 &1662779332
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1662779321}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee91b3a8383f63241871a1b876d96fc4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerAI
+  arriveRadius: 0.8
+  slowRadius: 3
+  steerAngle: 30
+  faceTolerance: 10
+  capsizeTriesPerSecond: 1.2
 --- !u!1 &1670195508
 GameObject:
   m_ObjectHideFlags: 0
@@ -10653,6 +10897,7 @@ GameObject:
   - component: {fileID: 1781563090}
   - component: {fileID: 1781563089}
   - component: {fileID: 1781563100}
+  - component: {fileID: 1781563101}
   m_Layer: 0
   m_Name: B4
   m_TagString: Untagged
@@ -10986,6 +11231,23 @@ MonoBehaviour:
   steerAngle: 25
   aiSkill: 0.6
   aiReaction: {x: 0.15, y: 0.45}
+--- !u!114 &1781563101
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1781563088}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee91b3a8383f63241871a1b876d96fc4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerAI
+  arriveRadius: 0.8
+  slowRadius: 3
+  steerAngle: 30
+  faceTolerance: 10
+  capsizeTriesPerSecond: 1.2
 --- !u!1 &1788615118
 GameObject:
   m_ObjectHideFlags: 0
