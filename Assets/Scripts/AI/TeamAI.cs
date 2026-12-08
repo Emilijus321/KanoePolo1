@@ -3,34 +3,43 @@ using UnityEngine;
 
 public enum AIRole { Center, LowLeft, LowRight, WingLeft, WingRight }
 
-// Komandos "smegenys": nusprendzia, ka daro kiekvienas nevaldomas zaidejas.
 public class TeamAI : MonoBehaviour
 {
     [Header("Komanda (tvarka: vartininkas/centras, zemasis kairys, zemasis desinys, kairys metikas, desinys metikas)")]
     public TeamSide team = TeamSide.A;
     public List<PlayerAI> players = new List<PlayerAI>();
-    public Ball ball;                 // jei tuscia - suras pats
-    public BallSprint ballSprint;     // jei tuscia - suras pats
+    public Ball ball;                 
+    public BallSprint ballSprint;
+    public GoalRestart goalRestart;
 
     [Header("Gynyba (x - metrai nuo savo vartu, y - i sona)")]
     public Vector2 lowDefender = new Vector2(2.5f, 1.8f);
     public Vector2 highDefender = new Vector2(5f, 4.5f);
-    public float zoneShift = 0.35f;            // kiek formacija slenka paskui kamuoli
+    public float zoneShift = 0.35f;          
     public float maxZoneShift = 2.5f;
-    public float pressMaxDistance = 40f;       // kamuolio turetoja puolam bet kurioje aikstes vietoje
+    public float pressMaxDistance = 40f;       
+    public float lowReactDistance = 2.5f;     
+
+    [Header("Gynyba: piramide prie vartininko")]
+    public float lowTipDistance = 3.2f;   
+    public float lowTipGap = 0.4f;        
+    public float lowAngle = 45f;           
+    public float kayakHalfLength = 1.7f; 
+    public float lowZoneShift = 0.15f;     
+    public float keeperClearance = 1f;
 
     [Header("Puolimas (x - metrai nuo varzovu vartu, y - i sona)")]
     public Vector2 topCenter = new Vector2(10.5f, 0f);
     public Vector2 topWing = new Vector2(9.5f, 6f);
     public Vector2 cutSpot = new Vector2(5.5f, 2.5f);
-    public float pushSideOffset = 1.2f;        // is kurios puses priplaukti prie gynejo
+    public float pushSideOffset = 1.2f;       
     public float pushSearchRadius = 4f;
 
     [Header("Kombinacija: centras + uzeinantis metikas")]
-    public float minCutTime = 0.6f;            // kiek metikas turi pajudeti pries perduodant
-    public float passWindowDistance = 8f;      // perduoti, kai metikas arciau vartu nei tiek
-    public float cutTimeout = 3.5f;            // nepavyko - uzeina kitas metikas
-    public float maxCenterHold = 4f;           // ilgiausiai centras laiko kamuoli
+    public float minCutTime = 0.6f;          
+    public float passWindowDistance = 8f;    
+    public float cutTimeout = 3.5f;           
+    public float maxCenterHold = 4f;         
 
     [Header("Sprendimai su kamuoliu")]
     public Vector2 holdTime = new Vector2(0.4f, 1f);
@@ -43,7 +52,7 @@ public class TeamAI : MonoBehaviour
 
     [Header("Laisvas kamuolys")]
     public int chasers = 1;
-    public float chaseMaxHeight = 0.3f;        // vejasi tik kamuoli, kuris jau ant vandens
+    public float chaseMaxHeight = 0.3f;       
 
     public bool Attacking { get; private set; }
 
@@ -52,6 +61,7 @@ public class TeamAI : MonoBehaviour
     bool hasPossessionInfo;
     TeamSide lastPossession;
     readonly List<PlayerAI> chaseList = new List<PlayerAI>();
+    readonly List<PlayerAI> slots = new List<PlayerAI>();   
     PlayerAI cutter;
     float cutStart;
 
@@ -59,19 +69,22 @@ public class TeamAI : MonoBehaviour
     {
         if (ball == null) ball = FindFirstObjectByType<Ball>();
         if (ballSprint == null) ballSprint = FindFirstObjectByType<BallSprint>();
+        if (goalRestart == null) goalRestart = FindFirstObjectByType<GoalRestart>();
     }
 
     void Update()
     {
         if (ball == null || PauseMenu.IsPaused) return;
 
-        // AI veikia tik vykstant zaidimui
         bool canAct = GameManager.Instance == null || GameManager.Instance.State == MatchState.Playing;
         if (ballSprint != null && ballSprint.Running) canAct = false;
         foreach (PlayerAI p in players) if (p != null) p.SetActive(canAct);
         if (!canAct || !FindGoals()) { cutter = null; return; }
 
-        // Kas puola, kas ginasi
+        BuildSlots();
+
+        if (goalRestart != null && GoalRestart.Active) { RestartBehaviour(); return; }
+
         BallHandler owner = ball.Owner;
         if (owner != null) { hasPossessionInfo = true; lastPossession = owner.team; }
         Attacking = owner != null ? owner.team == team : hasPossessionInfo && lastPossession == team;
@@ -80,19 +93,17 @@ public class TeamAI : MonoBehaviour
 
         UpdateCut(owner);
 
-        // Laisvas kamuolys ant vandens - artimiausias plaukia jo paimti
         chaseList.Clear();
         if (owner == null && !ball.InNet && ball.Height <= chaseMaxHeight) FindChasers(ballPos);
 
-        // Spaudimas - artimiausias gynejas iskart puola kamuolio turetoja
         PlayerAI presser = null;
         if (owner != null && owner.team != team &&
             Vector2.Distance(owner.transform.position, ownGoal.transform.position) <= pressMaxDistance)
-            presser = NearestAI(owner.transform.position);
+            presser = BestResponder(owner.transform.position, null);
 
-        for (int i = 0; i < players.Count; i++)
+        for (int i = 0; i < slots.Count; i++)
         {
-            PlayerAI p = players[i];
+            PlayerAI p = slots[i];
             if (p == null || !p.IsAIControlled) continue;
 
             AIRole role = (AIRole)Mathf.Min(i, 4);
@@ -106,6 +117,60 @@ public class TeamAI : MonoBehaviour
         }
     }
 
+    // ---------- Vaidmenys ----------
+    void BuildSlots()
+    {
+        slots.Clear();
+        slots.AddRange(players);
+        SwapIfHuman(AIRole.LowLeft, AIRole.WingLeft);
+        SwapIfHuman(AIRole.LowRight, AIRole.WingRight);
+    }
+
+    void SwapIfHuman(AIRole low, AIRole wing)
+    {
+        int a = (int)low;
+        int b = (int)wing;
+        if (b >= slots.Count) return;
+
+        PlayerAI lowPlayer = slots[a];
+        PlayerAI wingPlayer = slots[b];
+        if (lowPlayer != null && wingPlayer != null && !lowPlayer.IsAIControlled && wingPlayer.IsAIControlled)
+        {
+            slots[a] = wingPlayer;
+            slots[b] = lowPlayer;
+        }
+    }
+
+    PlayerAI RolePlayer(AIRole role)
+    {
+        int i = (int)role;
+        return i < slots.Count ? slots[i] : null;
+    }
+
+    static bool IsLow(int slotIndex)
+    {
+        return slotIndex == (int)AIRole.LowLeft || slotIndex == (int)AIRole.LowRight;
+    }
+    PlayerAI BestResponder(Vector2 pos, List<PlayerAI> exclude)
+    {
+        PlayerAI best = null;
+        float bestD = float.MaxValue;
+
+        for (int i = 0; i < slots.Count; i++)
+        {
+            PlayerAI p = slots[i];
+            if (p == null || !p.IsAIControlled || p.IsKeeping || p.Handler.IsCapsized) continue;
+            if (exclude != null && exclude.Contains(p)) continue;
+
+            float d = Vector2.Distance(p.transform.position, pos);
+            if (IsLow(i) && d > lowReactDistance) continue;                  // zemieji lieka vietoje
+            if (!Attacking && i == (int)AIRole.Center) continue;             // gynyboje centras = vartininkas
+
+            if (d < bestD) { bestD = d; best = p; }
+        }
+        return best;
+    }
+
     // ---------- Kombinacija: kuris metikas uzeina ----------
 
     void UpdateCut(BallHandler owner)
@@ -116,17 +181,83 @@ public class TeamAI : MonoBehaviour
         BallHandler centerHandler = center != null ? center.Handler : null;
         bool centerHasBall = centerHandler != null && owner == centerHandler;
 
-        // centras ka tik gavo kamuoli - prasideda nauja kombinacija
         if (centerHasBall && (cutter == null || cutStart < center.CaughtAt)) { StartCut(null); return; }
 
         if (cutter == null) return;
         if (cutter.Handler.IsCapsized) { cutter = null; return; }
 
-        // kamuolys pas kita zaideja - kombinacija baigta
         if (owner != null && owner != cutter.Handler && owner != centerHandler) { cutter = null; return; }
 
-        // nepavyko - uzeina kitas metikas
         if (centerHasBall && Time.time - cutStart > cutTimeout) StartCut(cutter);
+    }
+
+    void RestartBehaviour()
+    {
+        Vector2 ballPos = ball.transform.position;
+        bool conceding = goalRestart.RestartTeam == team;
+
+        chaseList.Clear();
+        if (conceding && ball.Owner == null && !ball.InNet && ball.Height <= chaseMaxHeight)
+        {
+            PlayerAI c = NearestTeammate(ballPos);
+            if (c != null) chaseList.Add(c);
+        }
+
+        for (int i = 0; i < slots.Count; i++)
+        {
+            PlayerAI p = slots[i];
+            if (p == null || !p.IsAIControlled) continue;
+            AIRole role = (AIRole)Mathf.Min(i, 4);
+
+            if (!conceding) { DefendRole(p, role, ballPos); continue; }
+
+            p.Goalkeep(false);
+            if (p.Handler.HasBall) { RestartCarrier(p); continue; }
+            if (chaseList.Contains(p)) { p.Chase(ballPos); continue; }
+
+            p.Hold(goalRestart.LineupSpot(team, i), goalRestart.LineupFace(team, i));
+        }
+    }
+    void RestartCarrier(PlayerAI p)
+    {
+        if (p.HasPlan) return;
+        Vector2 pos = p.transform.position;
+        float toCenter = Vector2.Distance(pos, Vector2.zero);
+
+        if (toCenter <= goalRestart.centerRadius)
+        {
+            p.FaceWhileHolding(attackGoal.transform.position);
+            return;
+        }
+
+        if (Time.time < p.CaughtAt + 0.3f) return;
+
+        foreach (PlayerAI m in slots)
+        {
+            if (m == null || m == p || m.Handler.IsCapsized) continue;
+            float d = Vector2.Distance(m.transform.position, Vector2.zero);
+            if (d <= goalRestart.centerRadius && Vector2.Distance(pos, m.transform.position) <= p.Handler.maxPassDistance)
+            {
+                p.PlanPass(m.Handler, false);
+                return;
+            }
+        }
+
+        float power = Mathf.InverseLerp(p.Handler.minDribbleDistance, p.Handler.maxDribbleDistance, toCenter);
+        p.PlanDribble(Vector2.zero, power);
+    }
+
+    PlayerAI NearestTeammate(Vector2 pos)
+    {
+        PlayerAI best = null;
+        float bestD = float.MaxValue;
+        foreach (PlayerAI p in slots)
+        {
+            if (p == null || !p.IsAIControlled || p.Handler.IsCapsized) continue;
+            float d = Vector2.Distance(p.transform.position, pos);
+            if (d < bestD) { bestD = d; best = p; }
+        }
+        return best;
     }
 
     void StartCut(PlayerAI previous)
@@ -145,7 +276,6 @@ public class TeamAI : MonoBehaviour
         PlayerAI chosen = null;
         if (leftOk && rightOk)
         {
-            // uzeina tas, kurio puseje daugiau vietos
             float spaceLeft = NearestOpponentDistance(Spot(attackGoal, cutSpot.x, -cutSpot.y));
             float spaceRight = NearestOpponentDistance(Spot(attackGoal, cutSpot.x, cutSpot.y));
             chosen = spaceLeft >= spaceRight ? left : right;
@@ -158,7 +288,6 @@ public class TeamAI : MonoBehaviour
     }
 
     // ---------- Gynyba ----------
-
     void DefendRole(PlayerAI p, AIRole role, Vector2 ballPos)
     {
         float shift = Mathf.Clamp((ballPos.y - ownGoal.transform.position.y) * zoneShift, -maxZoneShift, maxZoneShift);
@@ -168,15 +297,33 @@ public class TeamAI : MonoBehaviour
 
         switch (role)
         {
-            case AIRole.LowLeft: p.MoveTo(Spot(ownGoal, lowDefender.x, -lowDefender.y + shift), ballPos); break;
-            case AIRole.LowRight: p.MoveTo(Spot(ownGoal, lowDefender.x, lowDefender.y + shift), ballPos); break;
+            case AIRole.LowLeft: PlaceLowDefender(p, -1f, ballPos); break;
+            case AIRole.LowRight: PlaceLowDefender(p, 1f, ballPos); break;
             case AIRole.WingLeft: p.MoveTo(Spot(ownGoal, highDefender.x, -highDefender.y + shift), ballPos); break;
             default: p.MoveTo(Spot(ownGoal, highDefender.x, highDefender.y + shift), ballPos); break;
         }
     }
+    void PlaceLowDefender(PlayerAI p, float side, Vector2 ballPos)
+    {
+        float shift = Mathf.Clamp((ballPos.y - ownGoal.transform.position.y) * lowZoneShift, -1f, 1f);
+
+        float tipDistance = lowTipDistance;
+        PlayerAI keeperPlayer = RolePlayer(AIRole.Center);
+        Goalkeeper gk = keeperPlayer != null ? keeperPlayer.GetComponent<Goalkeeper>() : null;
+        if (gk != null)
+            tipDistance = Mathf.Max(lowTipDistance, gk.distanceFromLine + kayakHalfLength + keeperClearance);
+
+        Vector2 tip = Spot(ownGoal, tipDistance, side * lowTipGap * 0.5f + shift);
+        float outward = Mathf.Sign(ownGoal.transform.position.x);
+        float rad = lowAngle * Mathf.Deg2Rad;
+        Vector2 dir = new Vector2(-outward * Mathf.Cos(rad), -side * Mathf.Sin(rad));
+
+        Vector2 center = tip - dir * kayakHalfLength;
+
+        p.Hold(center, tip + dir * 3f);
+    }
 
     // ---------- Puolimas ----------
-
     void AttackRole(PlayerAI p, AIRole role, Vector2 ballPos)
     {
         p.Goalkeep(false);
@@ -197,7 +344,7 @@ public class TeamAI : MonoBehaviour
                     break;
                 }
 
-            default:   // zemieji - stumia gynejus
+            default:
                 {
                     float side = role == AIRole.LowLeft ? -1f : 1f;
                     Vector2 defenderSpot = Spot(attackGoal, lowDefender.x, side * lowDefender.y);
@@ -210,7 +357,6 @@ public class TeamAI : MonoBehaviour
     }
 
     // ---------- Sprendimai su kamuoliu ----------
-
     void DecideWithBall(PlayerAI p, AIRole role)
     {
         if (p.HasPlan) return;
@@ -221,7 +367,6 @@ public class TeamAI : MonoBehaviour
         float dist = Vector2.Distance(pos, goalPos);
         float sideDist = Mathf.Abs(pos.y - goalPos.y);
 
-        // Centras laukia uzeinancio metiko ir perduoda jam judant
         if (role == AIRole.Center && cutter != null && cutter != p && Time.time - p.CaughtAt < maxCenterHold)
         {
             p.FaceWhileHolding(cutter.transform.position);
@@ -232,7 +377,7 @@ public class TeamAI : MonoBehaviour
             return;
         }
 
-        if (Time.time < p.CaughtAt + p.HoldDelay) return;     // trumpai palaiko kamuoli
+        if (Time.time < p.CaughtAt + p.HoldDelay) return;    
 
         bool wing = role == AIRole.WingLeft || role == AIRole.WingRight;
         bool canShoot =
@@ -259,10 +404,10 @@ public class TeamAI : MonoBehaviour
     float RandomShotMeter()
     {
         float r = Random.value;
-        if (r < perfectChance) return 0.95f;                         // Perfect
-        if (r < perfectChance + goodChance) return 0.8f;             // Good
-        if (r < perfectChance + goodChance + okChance) return 0.55f; // Ok
-        return 0.3f;                                                 // Poor
+        if (r < perfectChance) return 0.95f;                         
+        if (r < perfectChance + goodChance) return 0.8f;             
+        if (r < perfectChance + goodChance + okChance) return 0.55f; 
+        return 0.3f;                                                 
     }
 
     PlayerAI BestPassTarget(PlayerAI from, AIRole fromRole)
@@ -272,9 +417,9 @@ public class TeamAI : MonoBehaviour
         Vector2 fromPos = from.transform.position;
         Vector2 goalPos = attackGoal.transform.position;
 
-        for (int i = 0; i < players.Count; i++)
+        for (int i = 0; i < slots.Count; i++)
         {
-            PlayerAI m = players[i];
+            PlayerAI m = slots[i];
             if (m == null || m == from || m.Handler.IsCapsized) continue;
 
             Vector2 mPos = m.transform.position;
@@ -296,13 +441,6 @@ public class TeamAI : MonoBehaviour
     }
 
     // ---------- Pagalbiniai ----------
-
-    PlayerAI RolePlayer(AIRole role)
-    {
-        int i = (int)role;
-        return i < players.Count ? players[i] : null;
-    }
-
     bool FindGoals()
     {
         ownGoal = null;
@@ -314,8 +452,6 @@ public class TeamAI : MonoBehaviour
         }
         return ownGoal != null && attackGoal != null;
     }
-
-    // Tasko vieta: fromLine metru nuo vartu linijos aikstes link, side metru i sona
     static Vector2 Spot(Goal g, float fromLine, float side)
     {
         Vector2 c = g.transform.position;
@@ -327,30 +463,9 @@ public class TeamAI : MonoBehaviour
     {
         for (int n = 0; n < chasers; n++)
         {
-            PlayerAI best = null;
-            float bestD = float.MaxValue;
-            foreach (PlayerAI p in players)
-            {
-                if (p == null || !p.IsAIControlled || p.IsKeeping || chaseList.Contains(p)) continue;
-                if (p.Handler.IsCapsized) continue;
-                float d = Vector2.Distance(p.transform.position, ballPos);
-                if (d < bestD) { bestD = d; best = p; }
-            }
+            PlayerAI best = BestResponder(ballPos, chaseList);
             if (best != null) chaseList.Add(best);
         }
-    }
-
-    PlayerAI NearestAI(Vector2 pos)
-    {
-        PlayerAI best = null;
-        float bestD = float.MaxValue;
-        foreach (PlayerAI p in players)
-        {
-            if (p == null || !p.IsAIControlled || p.IsKeeping || p.Handler.IsCapsized) continue;
-            float d = Vector2.Distance(p.transform.position, pos);
-            if (d < bestD) { bestD = d; best = p; }
-        }
-        return best;
     }
 
     BallHandler NearestOpponent(Vector2 pos, float maxDistance)
@@ -360,6 +475,8 @@ public class TeamAI : MonoBehaviour
         foreach (BallHandler h in BallHandler.All)
         {
             if (h.team == team) continue;
+            Goalkeeper keeper = h.GetComponent<Goalkeeper>();
+            if (keeper != null && keeper.IsGoalkeeping) continue;
             float d = Vector2.Distance(h.transform.position, pos);
             if (d < bestD) { bestD = d; best = h; }
         }

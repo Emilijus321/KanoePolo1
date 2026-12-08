@@ -486,8 +486,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerAI
   arriveRadius: 0.8
   slowRadius: 3
+  brakeFactor: 1.2
   steerAngle: 30
   faceTolerance: 10
+  holdTolerance: 0.35
   capsizeTriesPerSecond: 1.2
 --- !u!1 &14228661
 GameObject:
@@ -1621,8 +1623,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerAI
   arriveRadius: 0.8
   slowRadius: 3
+  brakeFactor: 1.2
   steerAngle: 30
   faceTolerance: 10
+  holdTolerance: 0.35
   capsizeTriesPerSecond: 1.2
 --- !u!1 &195015728
 GameObject:
@@ -1645,6 +1649,7 @@ GameObject:
   - component: {fileID: 195015739}
   - component: {fileID: 195015741}
   - component: {fileID: 195015740}
+  - component: {fileID: 195015742}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -2000,17 +2005,28 @@ MonoBehaviour:
   - {fileID: 1050638447}
   ball: {fileID: 0}
   ballSprint: {fileID: 0}
+  goalRestart: {fileID: 0}
   lowDefender: {x: 2.5, y: 1.8}
   highDefender: {x: 5, y: 4.5}
   zoneShift: 0.35
   maxZoneShift: 2.5
-  pressDistance: 8
-  centerSpot: {x: 8, y: 0}
-  wingWide: {x: 7, y: 6}
-  wingCut: {x: 4.5, y: 2.5}
-  cutCycle: 4
+  pressMaxDistance: 40
+  lowReactDistance: 2.5
+  lowTipDistance: 3.2
+  lowTipGap: 0.4
+  lowAngle: 45
+  kayakHalfLength: 1.7
+  lowZoneShift: 0.15
+  keeperClearance: 1
+  topCenter: {x: 10.5, y: 0}
+  topWing: {x: 9.5, y: 6}
+  cutSpot: {x: 5.5, y: 2.5}
   pushSideOffset: 1.2
   pushSearchRadius: 4
+  minCutTime: 0.6
+  passWindowDistance: 8
+  cutTimeout: 3.5
+  maxCenterHold: 4
   holdTime: {x: 0.5, y: 1.4}
   shootMinDistance: 3.5
   shootMaxDistance: 7.5
@@ -2019,6 +2035,7 @@ MonoBehaviour:
   goodChance: 0.35
   okChance: 0.3
   chasers: 1
+  chaseMaxHeight: 0.3
 --- !u!114 &195015741
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2040,17 +2057,28 @@ MonoBehaviour:
   - {fileID: 1382500648}
   ball: {fileID: 0}
   ballSprint: {fileID: 0}
+  goalRestart: {fileID: 0}
   lowDefender: {x: 2.5, y: 1.8}
   highDefender: {x: 5, y: 4.5}
   zoneShift: 0.35
   maxZoneShift: 2.5
-  pressDistance: 8
-  centerSpot: {x: 8, y: 0}
-  wingWide: {x: 7, y: 6}
-  wingCut: {x: 4.5, y: 2.5}
-  cutCycle: 4
+  pressMaxDistance: 40
+  lowReactDistance: 2.5
+  lowTipDistance: 3.2
+  lowTipGap: 0.4
+  lowAngle: 45
+  kayakHalfLength: 1.7
+  lowZoneShift: 0.15
+  keeperClearance: 1
+  topCenter: {x: 10.5, y: 0}
+  topWing: {x: 9.5, y: 6}
+  cutSpot: {x: 5.5, y: 2.5}
   pushSideOffset: 1.2
   pushSearchRadius: 4
+  minCutTime: 0.6
+  passWindowDistance: 8
+  cutTimeout: 3.5
+  maxCenterHold: 4
   holdTime: {x: 0.5, y: 1.4}
   shootMinDistance: 3.5
   shootMaxDistance: 7.5
@@ -2059,6 +2087,27 @@ MonoBehaviour:
   goodChance: 0.35
   okChance: 0.3
   chasers: 1
+  chaseMaxHeight: 0.3
+--- !u!114 &195015742
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 195015728}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 60e9584b6e844de46b76cf49c11aca9a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GoalRestart
+  ball: {fileID: 0}
+  audioSource: {fileID: 195015739}
+  whistleClip: {fileID: 8300000, guid: 7e67330dfbf82ce448e0d68b2b7928e0, type: 3}
+  centerRadius: 3.5
+  lineZone: 0.75
+  maxLineupWait: 0
+  lineOffset: 0
+  spacing: 3
 --- !u!1 &206265358
 GameObject:
   m_ObjectHideFlags: 0
@@ -2493,8 +2542,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerAI
   arriveRadius: 0.8
   slowRadius: 3
+  brakeFactor: 1.2
   steerAngle: 30
   faceTolerance: 10
+  holdTolerance: 0.35
   capsizeTriesPerSecond: 1.2
 --- !u!1 &239220542
 GameObject:
@@ -3234,8 +3285,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerAI
   arriveRadius: 0.8
   slowRadius: 3
+  brakeFactor: 1.2
   steerAngle: 30
   faceTolerance: 10
+  holdTolerance: 0.35
   capsizeTriesPerSecond: 1.2
 --- !u!1 &321875346
 GameObject:
@@ -3380,6 +3433,8 @@ MonoBehaviour:
   areaMax: {x: 22, y: 14}
   netDepth: 0.35
   timeInNet: 2
+  outOfNetDistance: 1
+  raisedHoldHeight: 2.2
 --- !u!50 &325065116
 Rigidbody2D:
   serializedVersion: 5
@@ -5790,8 +5845,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerAI
   arriveRadius: 0.8
   slowRadius: 3
+  brakeFactor: 1.2
   steerAngle: 30
   faceTolerance: 10
+  holdTolerance: 0.35
   capsizeTriesPerSecond: 1.2
 --- !u!1 &601700249
 GameObject:
@@ -6160,8 +6217,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerAI
   arriveRadius: 0.8
   slowRadius: 3
+  brakeFactor: 1.2
   steerAngle: 30
   faceTolerance: 10
+  holdTolerance: 0.35
   capsizeTriesPerSecond: 1.2
 --- !u!1 &617980221
 GameObject:
@@ -8230,8 +8289,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerAI
   arriveRadius: 0.8
   slowRadius: 3
+  brakeFactor: 1.2
   steerAngle: 30
   faceTolerance: 10
+  holdTolerance: 0.35
   capsizeTriesPerSecond: 1.2
 --- !u!1 &1077794107
 GameObject:
@@ -9344,8 +9405,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerAI
   arriveRadius: 0.8
   slowRadius: 3
+  brakeFactor: 1.2
   steerAngle: 30
   faceTolerance: 10
+  holdTolerance: 0.35
   capsizeTriesPerSecond: 1.2
 --- !u!1 &1473592017
 GameObject:
@@ -10342,8 +10405,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerAI
   arriveRadius: 0.8
   slowRadius: 3
+  brakeFactor: 1.2
   steerAngle: 30
   faceTolerance: 10
+  holdTolerance: 0.35
   capsizeTriesPerSecond: 1.2
 --- !u!1 &1670195508
 GameObject:
@@ -11245,8 +11310,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerAI
   arriveRadius: 0.8
   slowRadius: 3
+  brakeFactor: 1.2
   steerAngle: 30
   faceTolerance: 10
+  holdTolerance: 0.35
   capsizeTriesPerSecond: 1.2
 --- !u!1 &1788615118
 GameObject:

@@ -112,8 +112,7 @@ public class GameManager : MonoBehaviour
     {
         if (State != MatchState.Playing) return;  
 
-        if (score != null) score.AddGoal(goal);
-        State = MatchState.GoalPause;       
+        if (score != null) score.AddGoal(goal);     
         if (hud != null) hud.ShowMessage(goalText, ball != null ? ball.timeInNet : 2f);
     }
 

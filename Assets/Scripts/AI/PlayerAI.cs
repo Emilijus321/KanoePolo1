@@ -11,6 +11,7 @@ public class PlayerAI : MonoBehaviour
     public float brakeFactor = 1.2f;      // stabdo, jei greitis didesnis uz atstuma * sis skaicius
     public float steerAngle = 30f;        // kaip staigiai sukasi
     public float faceTolerance = 10f;     // kiek laipsniu leidziama nukrypti pries perduodant / metant
+    public float holdTolerance = 0.35f;
 
     [Header("Spaudimas")]
     public float capsizeTriesPerSecond = 1.2f;
@@ -31,6 +32,7 @@ public class PlayerAI : MonoBehaviour
     Rigidbody2D rb;
 
     bool active;
+    bool tight;
     bool hadBall;
     bool arrived;
     Mode mode = Mode.Idle;
@@ -77,6 +79,14 @@ public class PlayerAI : MonoBehaviour
         mode = Mode.Move;
         target = position;
         faceTarget = face;
+        tight = false;
+    }
+
+    // Kaip MoveTo, bet vieta laikoma tiksliai: nustumtas iskart grizta
+    public void Hold(Vector2 position, Vector2 face)
+    {
+        MoveTo(position, face);
+        tight = true;
     }
 
     public void Chase(Vector2 ballPosition) { mode = Mode.Chase; target = ballPosition; arrived = false; }
@@ -125,8 +135,10 @@ public class PlayerAI : MonoBehaviour
         Vector2 to = target - Pos;
         float dist = to.magnitude;
 
-        if (arrived && dist > arriveRadius * 2.5f) arrived = false;
-        if (!arrived && dist <= arriveRadius) arrived = true;
+        float enter = tight ? holdTolerance : arriveRadius;
+        float leave = tight ? holdTolerance * 2f : arriveRadius * 2.5f;
+        if (arrived && dist > leave) arrived = false;
+        if (!arrived && dist <= enter) arrived = true;
 
         if (arrived)
         {

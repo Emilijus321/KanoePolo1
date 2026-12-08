@@ -36,6 +36,8 @@ public class Ball : MonoBehaviour
     [Header("Ivartis")]
     public float netDepth = 0.35f;
     public float timeInNet = 2f;
+    public float outOfNetDistance = 1f; 
+    public float raisedHoldHeight = 2.2f;
 
     public float Height { get; private set; }
     public float VerticalSpeed { get; private set; }
@@ -46,6 +48,10 @@ public class Ball : MonoBehaviour
     public ShotQuality ShotQuality { get; private set; }
     public float ShotDistance { get; private set; }
     public bool PickupLocked { get; set; }
+
+    public bool RestrictPickup { get; set; }
+    public TeamSide AllowedTeam { get; set; }
+    public bool ShowRaised { get; set; }
 
     public static event System.Action<BallHandler> Caught;
     public static event System.Action<Goal> GoalScored;
@@ -78,7 +84,7 @@ public class Ball : MonoBehaviour
         if (Owner != null)
         {
             transform.position = Owner.HoldPoint.position;
-            Height = holdHeight;
+            Height = ShowRaised ? raisedHoldHeight : holdHeight;
             VerticalSpeed = 0f;
             lastPosition = transform.position;
             return;
@@ -97,7 +103,7 @@ public class Ball : MonoBehaviour
         if (Owner != null)
             transform.position = Owner.HoldPoint.position;
 
-        bool visible = Owner == null || (!hideWhileHeld && !Owner.IsCapsized);
+        bool visible = Owner == null || ShowRaised || (!hideWhileHeld && !Owner.IsCapsized);
         SetVisible(visual, visible);
         SetVisible(shadow, visible);
         if (visualRenderer != null)
@@ -215,7 +221,7 @@ public class Ball : MonoBehaviour
         VerticalSpeed = 0f;
 
         yield return new WaitForSeconds(timeInNet);
-        ResetToCenter();
+        DropInFrontOfGoal(goal);
     }
 
     public void ResetToCenter()
@@ -245,6 +251,7 @@ public class Ball : MonoBehaviour
         foreach (BallHandler h in BallHandler.All)
         {
             if (!h.CanCatch || h.HasBall) continue;
+            if (RestrictPickup && h.team != AllowedTeam) continue;
             if (Height > h.reachHeight) continue;
 
             if (h == blockedHandler && (!touchedWater || Time.time < blockedUntil)) continue;
@@ -339,5 +346,22 @@ public class Ball : MonoBehaviour
     {
         PickupLocked = false;
         if (Owner == null && handler != null) Attach(handler);
+    }
+    void DropInFrontOfGoal(Goal goal)
+    {
+        InNet = false;
+        IsShot = false;
+        float outward = Mathf.Sign(goal.transform.position.x);
+        Vector2 pos = new Vector2(goal.transform.position.x - outward * outOfNetDistance, goal.transform.position.y);
+
+        rb.simulated = true;
+        transform.position = pos;
+        rb.position = pos;
+        rb.linearVelocity = Vector2.zero;
+        Height = 0f;
+        VerticalSpeed = 0f;
+        touchedWater = true;
+        blockedHandler = null;
+        lastPosition = pos;
     }
 }

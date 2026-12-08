@@ -35,6 +35,7 @@ public class RulesManager : MonoBehaviour
 
     void Update()
     {
+        if (GoalRestart.Active) return;
         bool clockRunning = GameManager.Instance == null || GameManager.Instance.ClockRunning;
         if (!clockRunning || !HasPossession) return;
 

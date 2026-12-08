@@ -63,6 +63,7 @@ public class CapsizeController : MonoBehaviour
 
     public bool TryCapsizeNearest()
     {
+        if (GoalRestart.Active) return false;
         if (IsCapsized || handler.HasBall) return false;          
         if (Time.time - lastPushTime < pushCooldown) return false;
 
