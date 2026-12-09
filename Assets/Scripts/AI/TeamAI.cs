@@ -88,13 +88,15 @@ public class TeamAI : MonoBehaviour
         BallHandler owner = ball.Owner;
         if (owner != null) { hasPossessionInfo = true; lastPossession = owner.team; }
         Attacking = owner != null ? owner.team == team : hasPossessionInfo && lastPossession == team;
+        if (owner == null && ball.RestrictPickup) Attacking = ball.AllowedTeam == team;
 
         Vector2 ballPos = ball.transform.position;
 
         UpdateCut(owner);
 
         chaseList.Clear();
-        if (owner == null && !ball.InNet && ball.Height <= chaseMaxHeight) FindChasers(ballPos);
+        bool mayChase = !ball.PickupLocked && (!ball.RestrictPickup || ball.AllowedTeam == team);
+        if (owner == null && !ball.InNet && mayChase && ball.Height <= chaseMaxHeight) FindChasers(ballPos);
 
         PlayerAI presser = null;
         if (owner != null && owner.team != team &&
@@ -163,8 +165,8 @@ public class TeamAI : MonoBehaviour
             if (exclude != null && exclude.Contains(p)) continue;
 
             float d = Vector2.Distance(p.transform.position, pos);
-            if (IsLow(i) && d > lowReactDistance) continue;                  // zemieji lieka vietoje
-            if (!Attacking && i == (int)AIRole.Center) continue;             // gynyboje centras = vartininkas
+            if (IsLow(i) && d > lowReactDistance) continue;                 
+            if (!Attacking && i == (int)AIRole.Center) continue;            
 
             if (d < bestD) { bestD = d; best = p; }
         }

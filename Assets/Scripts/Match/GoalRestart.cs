@@ -7,14 +7,11 @@ public class GoalRestart : MonoBehaviour
     [Header("Nuorodos (jei tuscia - suras pats)")]
     public Ball ball;
 
-    [Header("Garsas")]
-    public AudioSource audioSource;
-    public AudioClip whistleClip;
-
     [Header("Atnaujinimas")]
     public float centerRadius = 3.5f;     
     public float lineZone = 0.75f;             
-    public float maxLineupWait = 0f;      
+    public float maxLineupWait = 0f;
+    public float minRaiseTime = 0.6f;
 
     [Header("AI issirikiavimas ant vidurio linijos")]
     public float lineOffset = 0f;         
@@ -48,7 +45,7 @@ public class GoalRestart : MonoBehaviour
     {
         Active = true;
         RestartTeam = conceding;
-        if (audioSource != null && whistleClip != null) audioSource.PlayOneShot(whistleClip);
+        GameSounds.PlayWhistle();
         ball.RestrictPickup = true;
         ball.AllowedTeam = conceding;
 
@@ -69,13 +66,13 @@ public class GoalRestart : MonoBehaviour
     
             bool timeout = maxLineupWait > 0f && carrierAtCenterSince >= 0f &&
                            Time.time - carrierAtCenterSince > maxLineupWait;
-
-            if (carrierAtCenter && (AllAtLine(conceding) || timeout)) break;
+            bool raisedLongEnough = carrierAtCenter && Time.time - carrierAtCenterSince >= minRaiseTime;
+            if (raisedLongEnough && (AllAtLine(conceding) || timeout)) break;
 
             yield return null;
         }
 
-        if (audioSource != null && whistleClip != null) audioSource.PlayOneShot(whistleClip);
+        GameSounds.PlayWhistle();
         End();
     }
 

@@ -193,7 +193,7 @@ public class Goalkeeper : MonoBehaviour
         }
 
         Vector2 velocity = new Vector2(-outward * reboundSpeed, Random.Range(-2f, 2f));
-        ball.Deflect(new Vector2(lineX - outward * 0.15f, crossY), velocity, 1f);
+        ball.Deflect(new Vector2(lineX - outward * 0.15f, crossY), velocity, 1f, handler);
         Debug.Log($"{name} atmuse metima! (tikimybe {chance:P0})");
         return true;
     }

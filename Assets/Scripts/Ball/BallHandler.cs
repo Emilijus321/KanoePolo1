@@ -76,6 +76,12 @@ public class BallHandler : MonoBehaviour
     bool animHasBallParam;
     bool animThrowParam;
 
+    bool animRaiseParam;
+
+    [Header("Iskeltas kamuolys")]
+    public Vector2 raisedHandOffset = new Vector2(0.42f, 1.4f);
+    public Vector3 RaisedHoldPosition => transform.TransformPoint(raisedHandOffset);
+
     void OnEnable() { All.Add(this); }
     void OnDisable() { All.Remove(this); }
 
@@ -90,6 +96,7 @@ public class BallHandler : MonoBehaviour
             {
                 if (p.name == "HasBall") animHasBallParam = true;
                 if (p.name == "Throw") animThrowParam = true;
+                if (p.name == "IsRaisingBall") animRaiseParam = true;
             }
         }
         if (shotMeter != null) shotMeter.SetPerfectZone(perfectFrom);
@@ -101,6 +108,9 @@ public class BallHandler : MonoBehaviour
 
         if (animHasBallParam)
             animator.SetBool("HasBall", HasBall);
+
+        if (animRaiseParam)
+            animator.SetBool("IsRaisingBall", HasBall && Ball.ShowRaised);
     }
 
     void ReadInput()
@@ -353,5 +363,7 @@ public class BallHandler : MonoBehaviour
     {
         Gizmos.color = Color.yellow;
         Gizmos.DrawWireSphere(transform.position, reachRadius);
+        Gizmos.color = Color.cyan;
+        Gizmos.DrawWireSphere(RaisedHoldPosition, 0.15f);
     }
 }

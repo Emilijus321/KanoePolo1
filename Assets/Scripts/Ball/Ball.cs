@@ -38,6 +38,9 @@ public class Ball : MonoBehaviour
     public float timeInNet = 2f;
     public float outOfNetDistance = 1f; 
     public float raisedHoldHeight = 2.2f;
+    public float raiseDuration = 0.6f;
+    public TeamSide LastTouchTeam { get; private set; }
+    public bool HasLastTouch { get; private set; }
 
     public float Height { get; private set; }
     public float VerticalSpeed { get; private set; }
@@ -57,6 +60,8 @@ public class Ball : MonoBehaviour
     public static event System.Action<Goal> GoalScored;
     public static event System.Action<Goal> FrameHit;
     public static event System.Action BallReset;
+    public static event System.Action<BallHandler> Thrown;
+    public static event System.Action<BallHandler> Saved;
 
     Rigidbody2D rb;
     Vector2 lastPosition;
@@ -65,6 +70,7 @@ public class Ball : MonoBehaviour
     BallHandler blockedHandler;
     float blockedUntil;
     bool touchedWater = true;
+    float raiseT;
 
     void Awake()
     {
@@ -83,8 +89,9 @@ public class Ball : MonoBehaviour
 
         if (Owner != null)
         {
-            transform.position = Owner.HoldPoint.position;
-            Height = ShowRaised ? raisedHoldHeight : holdHeight;
+            raiseT = Mathf.MoveTowards(raiseT, ShowRaised ? 1f : 0f, Time.fixedDeltaTime / raiseDuration);
+            transform.position = HeldPosition();
+            Height = Mathf.Lerp(holdHeight, raisedHoldHeight, raiseT);
             VerticalSpeed = 0f;
             lastPosition = transform.position;
             return;
@@ -101,9 +108,9 @@ public class Ball : MonoBehaviour
     void LateUpdate()
     {
         if (Owner != null)
-            transform.position = Owner.HoldPoint.position;
+            transform.position = HeldPosition();
 
-        bool visible = Owner == null || ShowRaised || (!hideWhileHeld && !Owner.IsCapsized);
+        bool visible = Owner == null || raiseT > 0f || (!hideWhileHeld && !Owner.IsCapsized);
         SetVisible(visual, visible);
         SetVisible(shadow, visible);
         if (visualRenderer != null)
@@ -231,6 +238,7 @@ public class Ball : MonoBehaviour
         Owner = null;
         IsShot = false;
         PickupLocked = false;
+        HasLastTouch = false;
         InNet = false;
         blockedHandler = null;
         rb.simulated = true;
@@ -268,6 +276,8 @@ public class Ball : MonoBehaviour
     void Attach(BallHandler handler)
     {
         Owner = handler;
+        raiseT = 0f;
+        SetLastTouch(handler);
         IsShot = false;
         rb.simulated = false;
         rb.linearVelocity = Vector2.zero;
@@ -288,6 +298,7 @@ public class Ball : MonoBehaviour
         VerticalSpeed = 0f;
         touchedWater = true;
         blockedHandler = formerOwner;
+        if (formerOwner != null) SetLastTouch(formerOwner);
         blockedUntil = Time.time + blockTime;
         lastPosition = position;
     }
@@ -295,6 +306,7 @@ public class Ball : MonoBehaviour
     public void Release(Vector2 horizontalVelocity, float verticalSpeed, BallHandler thrower, float blockTime = -1f)
     {
         Owner = null;
+        SetLastTouch(thrower);
         Vector2 start = thrower.HoldPoint.position;
         transform.position = start;
         rb.simulated = true;
@@ -306,6 +318,7 @@ public class Ball : MonoBehaviour
         blockedUntil = Time.time + (blockTime >= 0f ? blockTime : regrabDelay);
         touchedWater = false;
         lastPosition = start;
+        Thrown?.Invoke(thrower);
     }
 
     public void MarkShot(ShotQuality quality, float distance)
@@ -315,8 +328,13 @@ public class Ball : MonoBehaviour
         ShotDistance = distance;
     }
 
-    public void Deflect(Vector2 position, Vector2 velocity, float verticalSpeed)
+    public void Deflect(Vector2 position, Vector2 velocity, float verticalSpeed, BallHandler toucher = null)
     {
+        if (toucher != null)
+        {
+            SetLastTouch(toucher);
+            Saved?.Invoke(toucher);
+        }
         transform.position = position;
         rb.position = position;
         rb.linearVelocity = velocity;
@@ -363,5 +381,14 @@ public class Ball : MonoBehaviour
         touchedWater = true;
         blockedHandler = null;
         lastPosition = pos;
+    }
+    void SetLastTouch(BallHandler h)
+    {
+        LastTouchTeam = h.team;
+        HasLastTouch = true;
+    }
+    Vector3 HeldPosition()
+    {
+        return Vector3.Lerp(Owner.HoldPoint.position, Owner.RaisedHoldPosition, raiseT);
     }
 }

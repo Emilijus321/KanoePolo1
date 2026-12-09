@@ -32,10 +32,6 @@ public class BallSprint : MonoBehaviour
     public RectTransform duelGreenZone;
     public float duelBarWidth = 600f;
 
-    [Header("Garsai")]
-    public AudioSource audioSource;
-    public AudioClip whistleClip;
-
     [Header("Uzrasai")]
     public string readyText = "Pasiruo\u0161ti...";
     public string falseStartText = "Falstartas!";
@@ -92,7 +88,7 @@ public class BallSprint : MonoBehaviour
         }
 
         Message(goText, 1f);
-        if (audioSource != null && whistleClip != null) audioSource.PlayOneShot(whistleClip);
+        GameSounds.PlayWhistle();
         Vector2 spot = new Vector2(0f, Random.Range(-throwInSpread, throwInSpread));
         ball.ThrowIn(spot, throwInHeight);
         sprinterA.Begin(ball.transform, false, falseStart ? falseStartPenalty : 0f);
