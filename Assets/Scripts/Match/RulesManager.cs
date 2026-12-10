@@ -35,7 +35,7 @@ public class RulesManager : MonoBehaviour
 
     void Update()
     {
-        if (GoalRestart.Active) return;
+        if (GoalRestart.Active || OutOfBounds.CornerActive) return;
         bool clockRunning = GameManager.Instance == null || GameManager.Instance.ClockRunning;
         if (!clockRunning || !HasPossession) return;
 
@@ -50,6 +50,12 @@ public class RulesManager : MonoBehaviour
             PossessionTeam = handler.team;
             ShotClock = shotClockLength;
         }
+    }
+    public void StartPossession(TeamSide t)
+    {
+        HasPossession = true;
+        PossessionTeam = t;
+        ShotClock = shotClockLength;
     }
 
     void OnFrameHit(Goal goal)

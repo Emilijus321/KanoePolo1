@@ -24,6 +24,14 @@ public class Goalkeeper : MonoBehaviour
     [Range(0f, 1f)] public float otherSaveChance = 0.9f;
     public float reboundSpeed = 4f;
 
+    [Header("Atmusimo kryptis")]
+    public float deflectAngle = 70f;                        
+    [Range(0f, 1f)] public float sidewaysChance = 0.5f;      
+    public Vector2 sidewaysAngle = new Vector2(100f, 110f); 
+    public float sidewaysSpeed = 7f;
+
+    float blockCooldownUntil;
+
     [Header("Metimu atmusimo tikimybe (X = is arti, Y = is toli)")]
     public float closeDistance = 3f;
     public float farDistance = 12f;
@@ -161,6 +169,7 @@ public class Goalkeeper : MonoBehaviour
     }
     public bool TryBlock(Ball ball, Vector2 from, Vector2 to, float height)
     {
+        if (Time.time < blockCooldownUntil) return false;
         if (!LocksMovement || !InPosition || handler.IsCapsized) return false;
 
         float lineX = rb.position.x;
@@ -192,10 +201,33 @@ public class Goalkeeper : MonoBehaviour
             return false;
         }
 
-        Vector2 velocity = new Vector2(-outward * reboundSpeed, Random.Range(-2f, 2f));
+        Vector2 velocity = DeflectVelocity(outward, crossY);
+        blockCooldownUntil = Time.time + 0.4f;
         ball.Deflect(new Vector2(lineX - outward * 0.15f, crossY), velocity, 1f, handler);
         Debug.Log($"{name} atmuse metima! (tikimybe {chance:P0})");
         return true;
+    }
+
+    Vector2 DeflectVelocity(float outward, float crossY)
+    {
+        float angle, side, speed;
+
+        if (Random.value < sidewaysChance)
+        {
+            angle = Random.Range(sidewaysAngle.x, sidewaysAngle.y);
+            float fromCenter = crossY - DefendedGoal.transform.position.y;
+            side = Mathf.Abs(fromCenter) > 0.05f ? Mathf.Sign(fromCenter) : (Random.value < 0.5f ? -1f : 1f);
+            speed = sidewaysSpeed;
+        }
+        else
+        {
+            angle = Random.Range(0f, deflectAngle);
+            side = Random.value < 0.5f ? -1f : 1f;
+            speed = reboundSpeed;
+        }
+
+        float a = angle * Mathf.Deg2Rad;
+        return new Vector2(-outward * Mathf.Cos(a), side * Mathf.Sin(a)) * speed;
     }
 
     public static Goalkeeper FindDefending(Goal goal)
