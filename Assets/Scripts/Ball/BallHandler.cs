@@ -77,10 +77,16 @@ public class BallHandler : MonoBehaviour
     bool animThrowParam;
 
     bool animRaiseParam;
+    bool animDeckParam;
 
     [Header("Iskeltas kamuolys")]
     public Vector2 raisedHandOffset = new Vector2(0.42f, 1.4f);
     public Vector3 RaisedHoldPosition => transform.TransformPoint(raisedHandOffset);
+
+    [Header("Kamuolys ant ziursto")]
+    public Vector2 deckOffset = new Vector2(0f, -0.4f);
+    public Vector3 DeckPosition => transform.TransformPoint(deckOffset);
+    public bool BallOnDeck => HasBall && Ball.OnDeck;
 
     void OnEnable() { All.Add(this); }
     void OnDisable() { All.Remove(this); }
@@ -97,6 +103,7 @@ public class BallHandler : MonoBehaviour
                 if (p.name == "HasBall") animHasBallParam = true;
                 if (p.name == "Throw") animThrowParam = true;
                 if (p.name == "IsRaisingBall") animRaiseParam = true;
+                if (p.name == "PutOnDeck") animDeckParam = true;
             }
         }
         if (shotMeter != null) shotMeter.SetPerfectZone(perfectFrom);
@@ -112,11 +119,16 @@ public class BallHandler : MonoBehaviour
         if (animRaiseParam)
             animator.SetBool("IsRaisingBall", HasBall && Ball.ShowRaised);
     }
+    public void PlayPutOnDeck()
+    {
+        if (animDeckParam) animator.SetTrigger("PutOnDeck");
+    }
 
     void ReadInput()
     {
         Keyboard kb = Keyboard.current;
         if (kb == null || !HasBall || releasing || IsCapsized || PauseMenu.IsPaused) return;
+        if (OutOfBounds.SetPieceActive && OutOfBounds.ProtectedTaker == this) return;
 
         Mouse mouse = Mouse.current;
         if (mouse == null) return;
@@ -178,7 +190,7 @@ public class BallHandler : MonoBehaviour
         {
             float passSpeed = Mathf.Lerp(minPassSpeed, maxPassSpeed, Mathf.Clamp01(meter));
             if (shotMeter != null) shotMeter.Hide();
-            StartCoroutine(ReleaseRoutine(dir * passSpeed, passVerticalSpeed, -1f));
+            StartCoroutine(ReleaseRoutine(dir * passSpeed, passVerticalSpeed, -1f, ThrowKind.FreeThrow));
             return;
         }
 
@@ -216,7 +228,7 @@ public class BallHandler : MonoBehaviour
         aim = Quaternion.Euler(0f, 0f, angleError) * aim;
         float vz = ComputeVerticalSpeed(goal, aim, speed, targetHeight + heightError);
         Ball.MarkShot(quality, Vector2.Distance(from, goal.transform.position));
-        StartCoroutine(ReleaseRoutine(aim * speed, vz, -1f));
+        StartCoroutine(ReleaseRoutine(aim * speed, vz, -1f, ThrowKind.Shot));
     }
 
     public void Dribble(float power)
@@ -233,7 +245,7 @@ public class BallHandler : MonoBehaviour
 
         Vector2 kayakVelocity = rb != null ? rb.linearVelocity : Vector2.zero;
         Vector2 velocity = kayakVelocity + dir * (distance / flightTime);
-        StartCoroutine(ReleaseRoutine(velocity, vz, -1f));
+        StartCoroutine(ReleaseRoutine(velocity, vz, -1f, ThrowKind.Dribble));
     }
 
     public void Pass(bool lob)
@@ -250,7 +262,7 @@ public class BallHandler : MonoBehaviour
         {
             float freeVz = lob ? Mathf.Sqrt(2f * g * Mathf.Max(0.1f, lobApexHeight - h0)) : passVerticalSpeed;
             float freeSpeed = lob ? fastPassSpeed * 0.6f : fastPassSpeed;
-            StartCoroutine(ReleaseRoutine(forward * freeSpeed, freeVz, -1f));
+            StartCoroutine(ReleaseRoutine(forward * freeSpeed, freeVz, -1f, lob ? ThrowKind.LobPass : ThrowKind.FastPass));
             return;
         }
 
@@ -273,7 +285,7 @@ public class BallHandler : MonoBehaviour
         if (targetRb != null) to += targetRb.linearVelocity * flightTime;
 
         Vector2 velocity = (to - from) / flightTime;
-        StartCoroutine(ReleaseRoutine(velocity, vz, -1f));
+        StartCoroutine(ReleaseRoutine(velocity, vz, -1f, lob ? ThrowKind.LobPass : ThrowKind.FastPass));
     }
 
     BallHandler FindPassTarget(Vector2 forward)
@@ -300,7 +312,7 @@ public class BallHandler : MonoBehaviour
         return best;
     }
 
-    IEnumerator ReleaseRoutine(Vector2 horizontalVelocity, float verticalSpeed, float blockTime)
+    IEnumerator ReleaseRoutine(Vector2 horizontalVelocity, float verticalSpeed, float blockTime, ThrowKind kind)
     {
         releasing = true;
         chargingShot = false;
@@ -313,7 +325,7 @@ public class BallHandler : MonoBehaviour
         {
             Ball b = Ball;
             Ball = null;
-            b.Release(horizontalVelocity, verticalSpeed, this, blockTime);
+            b.Release(horizontalVelocity, verticalSpeed, this, blockTime, kind);
         }
 
         yield return new WaitForSeconds(0.3f);
@@ -365,5 +377,7 @@ public class BallHandler : MonoBehaviour
         Gizmos.DrawWireSphere(transform.position, reachRadius);
         Gizmos.color = Color.cyan;
         Gizmos.DrawWireSphere(RaisedHoldPosition, 0.15f);
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireSphere(DeckPosition, 0.15f);
     }
 }

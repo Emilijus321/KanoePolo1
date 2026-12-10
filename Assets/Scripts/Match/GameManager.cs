@@ -2,7 +2,7 @@ using System.Collections;
 using UnityEngine;
 
 public enum TeamSide { A, B }
-public enum MatchState { Starting, Playing, GoalPause, HalfTime, Finished }
+public enum MatchState { Starting, Playing, HalfTime, Finished }
 public class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
@@ -39,13 +39,11 @@ public class GameManager : MonoBehaviour
     void OnEnable()
     {
         Ball.GoalScored += OnGoalScored;
-        Ball.BallReset += OnBallReset;
     }
 
     void OnDisable()
     {
         Ball.GoalScored -= OnGoalScored;
-        Ball.BallReset -= OnBallReset;
     }
 
     void Start()
@@ -114,10 +112,5 @@ public class GameManager : MonoBehaviour
 
         if (score != null) score.AddGoal(goal);     
         if (hud != null) hud.ShowMessage(goalText, ball != null ? ball.timeInNet : 2f);
-    }
-
-    void OnBallReset()
-    {
-        if (State == MatchState.GoalPause) State = MatchState.Playing;
     }
 }

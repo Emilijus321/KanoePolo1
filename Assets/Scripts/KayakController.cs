@@ -32,6 +32,8 @@ public class KayakController : MonoBehaviour
     public bool IsExhausted { get; private set; }
 
     Rigidbody2D rb;
+    float baseMass;
+    PaddleBlock paddleBlock;
     BallHandler ballHandler;
     CapsizeController capsize;
     Goalkeeper goalkeeper;
@@ -51,6 +53,8 @@ public class KayakController : MonoBehaviour
     void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
+        baseMass = rb.mass;
+        paddleBlock = GetComponent<PaddleBlock>();
         ballHandler = GetComponent<BallHandler>();
         capsize = GetComponent<CapsizeController>();
         goalkeeper = GetComponent<Goalkeeper>();
@@ -66,8 +70,9 @@ public class KayakController : MonoBehaviour
 
         bool capsized = capsize != null && capsize.IsCapsized;
         bool inGoal = goalkeeper != null && goalkeeper.LocksMovement;
+        bool blocking = paddleBlock != null && paddleBlock.Locked;
 
-        if (capsized || inGoal)
+        if (capsized || inGoal || blocking)
         {
             forwardInput = 0f;
             turnInput = 0f;
@@ -86,11 +91,14 @@ public class KayakController : MonoBehaviour
             forwardInput = aiForward;
             turnInput = aiTurn;
 
-            if (ballHandler != null && ballHandler.HasBall)
+            if (ballHandler != null && ballHandler.HasBall && !ballHandler.BallOnDeck)
             {
                 forwardInput = 0f;
                 turnInput *= turnWhileHolding;
+                if (animator != null) animator.SetBool("IsPaddling", false);
             }
+            else if (ballHandler != null && ballHandler.BallOnDeck && animator != null)
+                animator.SetBool("IsPaddling", forwardInput != 0f || turnInput != 0f);
 
             IsSprinting = false;
             return;
@@ -100,7 +108,7 @@ public class KayakController : MonoBehaviour
         turnInput = (kb.aKey.isPressed ? 1f : 0f) - (kb.dKey.isPressed ? 1f : 0f);
         bool sprintHeld = kb.leftShiftKey.isPressed;
 
-        bool holdingBall = ballHandler != null && ballHandler.HasBall;
+        bool holdingBall = ballHandler != null && ballHandler.HasBall && !ballHandler.BallOnDeck;
         if (holdingBall)
         {
             forwardInput = 0f;
@@ -136,13 +144,14 @@ public class KayakController : MonoBehaviour
             force = IsSprinting ? sprintForce : paddleForce;
         else
             force = backForce;
-        rb.AddForce(forward * forwardInput * force);
+        float massScale = rb.mass / baseMass;
+        rb.AddForce(forward * forwardInput * force * massScale);
 
         rb.MoveRotation(rb.rotation + turnInput * turnSpeed * Time.fixedDeltaTime);
 
         Vector2 right = transform.right;
         float sideways = Vector2.Dot(rb.linearVelocity, right);
-        rb.AddForce(-right * sideways * sidewaysGrip);
+        rb.AddForce(-right * sideways * sidewaysGrip * massScale);
 
         UpdateStamina(Time.fixedDeltaTime);
     }

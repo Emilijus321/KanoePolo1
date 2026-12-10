@@ -139,6 +139,7 @@ GameObject:
   - component: {fileID: 5470861}
   - component: {fileID: 5470862}
   - component: {fileID: 5470863}
+  - component: {fileID: 5470864}
   m_Layer: 0
   m_Name: B1
   m_TagString: Untagged
@@ -219,6 +220,7 @@ MonoBehaviour:
   lobApexHeight: 4
   catchHeight: 1
   raisedHandOffset: {x: 0.42, y: 1.4}
+  deckOffset: {x: 0, y: -0.4}
 --- !u!95 &5470854
 Animator:
   serializedVersion: 7
@@ -443,6 +445,10 @@ MonoBehaviour:
   blockMaxHeight: 3.2
   otherSaveChance: 0.9
   reboundSpeed: 4
+  deflectAngle: 70
+  sidewaysChance: 0.5
+  sidewaysAngle: {x: 100, y: 110}
+  sidewaysSpeed: 7
   closeDistance: 3
   farDistance: 12
   minSaveChance: 0.2
@@ -491,7 +497,41 @@ MonoBehaviour:
   steerAngle: 30
   faceTolerance: 10
   holdTolerance: 0.35
+  avoidDistance: 3
+  avoidWidth: 1.4
+  avoidStrength: 1.2
+  stuckSpeed: 0.3
+  stuckTime: 1
+  backOffTime: 0.6
   capsizeTriesPerSecond: 1.2
+--- !u!114 &5470864
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5470850}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9449d624adf54284083cc6a3255d64cf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PaddleBlock
+  reach: 1.8
+  minHeight: 0.3
+  maxHeight: 3.2
+  activeTime: 0.4
+  missPenalty: 0.6
+  dropSpeed: 2
+  fastPassChance: 0.4
+  lobPassChance: 0.05
+  dribbleChance: 0.75
+  freeThrowChance: 0.5
+  perfectShotChance: 0.1
+  goodShotChance: 0.2
+  okShotChance: 0.35
+  poorShotChance: 0.5
+  aiTryChance: 0.8
+  aiLookAhead: 0.35
 --- !u!1 &14228661
 GameObject:
   m_ObjectHideFlags: 0
@@ -1277,6 +1317,7 @@ GameObject:
   - component: {fileID: 113622256}
   - component: {fileID: 113622267}
   - component: {fileID: 113622268}
+  - component: {fileID: 113622269}
   m_Layer: 0
   m_Name: B2
   m_TagString: Untagged
@@ -1306,6 +1347,10 @@ MonoBehaviour:
   blockMaxHeight: 3.2
   otherSaveChance: 0.9
   reboundSpeed: 4
+  deflectAngle: 70
+  sidewaysChance: 0.5
+  sidewaysAngle: {x: 100, y: 110}
+  sidewaysSpeed: 7
   closeDistance: 3
   farDistance: 12
   minSaveChance: 0.2
@@ -1402,6 +1447,7 @@ MonoBehaviour:
   lobApexHeight: 4
   catchHeight: 1
   raisedHandOffset: {x: 0.42, y: 1.4}
+  deckOffset: {x: 0, y: -0.4}
 --- !u!95 &113622261
 Animator:
   serializedVersion: 7
@@ -1629,7 +1675,41 @@ MonoBehaviour:
   steerAngle: 30
   faceTolerance: 10
   holdTolerance: 0.35
+  avoidDistance: 3
+  avoidWidth: 1.4
+  avoidStrength: 1.2
+  stuckSpeed: 0.3
+  stuckTime: 1
+  backOffTime: 0.6
   capsizeTriesPerSecond: 1.2
+--- !u!114 &113622269
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 113622255}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9449d624adf54284083cc6a3255d64cf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PaddleBlock
+  reach: 1.8
+  minHeight: 0.3
+  maxHeight: 3.2
+  activeTime: 0.4
+  missPenalty: 0.6
+  dropSpeed: 2
+  fastPassChance: 0.4
+  lobPassChance: 0.05
+  dribbleChance: 0.75
+  freeThrowChance: 0.5
+  perfectShotChance: 0.1
+  goodShotChance: 0.2
+  okShotChance: 0.35
+  poorShotChance: 0.5
+  aiTryChance: 0.8
+  aiLookAhead: 0.35
 --- !u!1 &195015728
 GameObject:
   m_ObjectHideFlags: 0
@@ -1876,7 +1956,6 @@ MonoBehaviour:
   greenZone: 0.15
   duelTimeout: 3
   aiDuelSkill: 0.5
-  rhythmText: {fileID: 0}
   duelPanel: {fileID: 244956023}
   duelMarker: {fileID: 1275303523}
   duelGreenZone: {fileID: 557743835}
@@ -1921,6 +2000,7 @@ MonoBehaviour:
   kayakHalfLength: 1.7
   lowZoneShift: 0.15
   keeperClearance: 1
+  markDistance: 2.5
   topCenter: {x: 10.5, y: 0}
   topWing: {x: 9.5, y: 6}
   cutSpot: {x: 5.5, y: 2.5}
@@ -1973,6 +2053,7 @@ MonoBehaviour:
   kayakHalfLength: 1.7
   lowZoneShift: 0.15
   keeperClearance: 1
+  markDistance: 2.5
   topCenter: {x: 10.5, y: 0}
   topWing: {x: 9.5, y: 6}
   cutSpot: {x: 5.5, y: 2.5}
@@ -2024,14 +2105,26 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::OutOfBounds
   ball: {fileID: 0}
   hud: {fileID: 0}
+  rules: {fileID: 0}
   fieldLength: 35
   fieldWidth: 23
   outMargin: 0.2
   insideOffset: 0.6
   restartDelay: 1
   heldBallCanGoOut: 1
-  throwInGrace: 1
+  throwInGrace: 3
+  clearInside: 1
   outText: UZRIBIS!
+  cornerText: KAMPINIS!
+  helpMargin: 1.5
+  deckDelay: 0.6
+  spotInside: 1
+  spotRadius: 1.5
+  faceTolerance: 25
+  raiseTime: 0.6
+  faceDistance: 6
+  goalClearance: 2.5
+  takerMassFactor: 50
 --- !u!1 &206265358
 GameObject:
   m_ObjectHideFlags: 0
@@ -2131,6 +2224,7 @@ GameObject:
   - component: {fileID: 224803948}
   - component: {fileID: 224803957}
   - component: {fileID: 224803958}
+  - component: {fileID: 224803959}
   m_Layer: 0
   m_Name: A3
   m_TagString: Untagged
@@ -2182,6 +2276,10 @@ MonoBehaviour:
   blockMaxHeight: 3.2
   otherSaveChance: 0.9
   reboundSpeed: 4
+  deflectAngle: 70
+  sidewaysChance: 0.5
+  sidewaysAngle: {x: 100, y: 110}
+  sidewaysSpeed: 7
   closeDistance: 3
   farDistance: 12
   minSaveChance: 0.2
@@ -2264,6 +2362,7 @@ MonoBehaviour:
   lobApexHeight: 4
   catchHeight: 1
   raisedHandOffset: {x: 0.42, y: 1.4}
+  deckOffset: {x: 0, y: -0.4}
 --- !u!114 &224803952
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2471,7 +2570,41 @@ MonoBehaviour:
   steerAngle: 30
   faceTolerance: 10
   holdTolerance: 0.35
+  avoidDistance: 3
+  avoidWidth: 1.4
+  avoidStrength: 1.2
+  stuckSpeed: 0.3
+  stuckTime: 1
+  backOffTime: 0.6
   capsizeTriesPerSecond: 1.2
+--- !u!114 &224803959
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 224803947}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9449d624adf54284083cc6a3255d64cf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PaddleBlock
+  reach: 1.8
+  minHeight: 0.3
+  maxHeight: 3.2
+  activeTime: 0.4
+  missPenalty: 0.6
+  dropSpeed: 2
+  fastPassChance: 0.4
+  lobPassChance: 0.05
+  dribbleChance: 0.75
+  freeThrowChance: 0.5
+  perfectShotChance: 0.1
+  goodShotChance: 0.2
+  okShotChance: 0.35
+  poorShotChance: 0.5
+  aiTryChance: 0.8
+  aiLookAhead: 0.35
 --- !u!1 &239220542
 GameObject:
   m_ObjectHideFlags: 0
@@ -2875,6 +3008,7 @@ GameObject:
   - component: {fileID: 318760166}
   - component: {fileID: 318760167}
   - component: {fileID: 318760168}
+  - component: {fileID: 318760169}
   m_Layer: 0
   m_Name: A1
   m_TagString: Untagged
@@ -3098,6 +3232,7 @@ MonoBehaviour:
   lobApexHeight: 4
   catchHeight: 1
   raisedHandOffset: {x: 0.42, y: 1.4}
+  deckOffset: {x: 0, y: -0.4}
 --- !u!114 &318760164
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3145,6 +3280,10 @@ MonoBehaviour:
   blockMaxHeight: 3.2
   otherSaveChance: 0.9
   reboundSpeed: 4
+  deflectAngle: 70
+  sidewaysChance: 0.5
+  sidewaysAngle: {x: 100, y: 110}
+  sidewaysSpeed: 7
   closeDistance: 3
   farDistance: 12
   minSaveChance: 0.2
@@ -3215,7 +3354,41 @@ MonoBehaviour:
   steerAngle: 30
   faceTolerance: 10
   holdTolerance: 0.35
+  avoidDistance: 3
+  avoidWidth: 1.4
+  avoidStrength: 1.2
+  stuckSpeed: 0.3
+  stuckTime: 1
+  backOffTime: 0.6
   capsizeTriesPerSecond: 1.2
+--- !u!114 &318760169
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 318760156}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9449d624adf54284083cc6a3255d64cf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PaddleBlock
+  reach: 1.8
+  minHeight: 0.3
+  maxHeight: 3.2
+  activeTime: 0.4
+  missPenalty: 0.6
+  dropSpeed: 2
+  fastPassChance: 0.4
+  lobPassChance: 0.05
+  dribbleChance: 0.75
+  freeThrowChance: 0.5
+  perfectShotChance: 0.1
+  goodShotChance: 0.2
+  okShotChance: 0.35
+  poorShotChance: 0.5
+  aiTryChance: 0.8
+  aiLookAhead: 0.35
 --- !u!1 &321875346
 GameObject:
   m_ObjectHideFlags: 0
@@ -3362,6 +3535,8 @@ MonoBehaviour:
   outOfNetDistance: 1
   raisedHoldHeight: 2.2
   raiseDuration: 0.6
+  deckHeight: 0.4
+  tossHeight: 1.5
 --- !u!50 &325065116
 Rigidbody2D:
   serializedVersion: 5
@@ -5437,6 +5612,7 @@ GameObject:
   - component: {fileID: 571869548}
   - component: {fileID: 571869557}
   - component: {fileID: 571869558}
+  - component: {fileID: 571869559}
   m_Layer: 0
   m_Name: A2
   m_TagString: Untagged
@@ -5488,6 +5664,10 @@ MonoBehaviour:
   blockMaxHeight: 3.2
   otherSaveChance: 0.9
   reboundSpeed: 4
+  deflectAngle: 70
+  sidewaysChance: 0.5
+  sidewaysAngle: {x: 100, y: 110}
+  sidewaysSpeed: 7
   closeDistance: 3
   farDistance: 12
   minSaveChance: 0.2
@@ -5570,6 +5750,7 @@ MonoBehaviour:
   lobApexHeight: 4
   catchHeight: 1
   raisedHandOffset: {x: 0.42, y: 1.4}
+  deckOffset: {x: 0, y: -0.4}
 --- !u!114 &571869552
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5777,7 +5958,41 @@ MonoBehaviour:
   steerAngle: 30
   faceTolerance: 10
   holdTolerance: 0.35
+  avoidDistance: 3
+  avoidWidth: 1.4
+  avoidStrength: 1.2
+  stuckSpeed: 0.3
+  stuckTime: 1
+  backOffTime: 0.6
   capsizeTriesPerSecond: 1.2
+--- !u!114 &571869559
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 571869547}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9449d624adf54284083cc6a3255d64cf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PaddleBlock
+  reach: 1.8
+  minHeight: 0.3
+  maxHeight: 3.2
+  activeTime: 0.4
+  missPenalty: 0.6
+  dropSpeed: 2
+  fastPassChance: 0.4
+  lobPassChance: 0.05
+  dribbleChance: 0.75
+  freeThrowChance: 0.5
+  perfectShotChance: 0.1
+  goodShotChance: 0.2
+  okShotChance: 0.35
+  poorShotChance: 0.5
+  aiTryChance: 0.8
+  aiLookAhead: 0.35
 --- !u!1 &601700249
 GameObject:
   m_ObjectHideFlags: 0
@@ -5798,6 +6013,7 @@ GameObject:
   - component: {fileID: 601700250}
   - component: {fileID: 601700261}
   - component: {fileID: 601700262}
+  - component: {fileID: 601700263}
   m_Layer: 0
   m_Name: B3
   m_TagString: Untagged
@@ -5827,6 +6043,10 @@ MonoBehaviour:
   blockMaxHeight: 3.2
   otherSaveChance: 0.9
   reboundSpeed: 4
+  deflectAngle: 70
+  sidewaysChance: 0.5
+  sidewaysAngle: {x: 100, y: 110}
+  sidewaysSpeed: 7
   closeDistance: 3
   farDistance: 12
   minSaveChance: 0.2
@@ -5923,6 +6143,7 @@ MonoBehaviour:
   lobApexHeight: 4
   catchHeight: 1
   raisedHandOffset: {x: 0.42, y: 1.4}
+  deckOffset: {x: 0, y: -0.4}
 --- !u!95 &601700255
 Animator:
   serializedVersion: 7
@@ -6150,7 +6371,41 @@ MonoBehaviour:
   steerAngle: 30
   faceTolerance: 10
   holdTolerance: 0.35
+  avoidDistance: 3
+  avoidWidth: 1.4
+  avoidStrength: 1.2
+  stuckSpeed: 0.3
+  stuckTime: 1
+  backOffTime: 0.6
   capsizeTriesPerSecond: 1.2
+--- !u!114 &601700263
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 601700249}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9449d624adf54284083cc6a3255d64cf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PaddleBlock
+  reach: 1.8
+  minHeight: 0.3
+  maxHeight: 3.2
+  activeTime: 0.4
+  missPenalty: 0.6
+  dropSpeed: 2
+  fastPassChance: 0.4
+  lobPassChance: 0.05
+  dribbleChance: 0.75
+  freeThrowChance: 0.5
+  perfectShotChance: 0.1
+  goodShotChance: 0.2
+  okShotChance: 0.35
+  poorShotChance: 0.5
+  aiTryChance: 0.8
+  aiLookAhead: 0.35
 --- !u!1 &617980221
 GameObject:
   m_ObjectHideFlags: 0
@@ -7871,6 +8126,7 @@ GameObject:
   - component: {fileID: 1050638435}
   - component: {fileID: 1050638446}
   - component: {fileID: 1050638447}
+  - component: {fileID: 1050638448}
   m_Layer: 0
   m_Name: B5
   m_TagString: Untagged
@@ -7900,6 +8156,10 @@ MonoBehaviour:
   blockMaxHeight: 3.2
   otherSaveChance: 0.9
   reboundSpeed: 4
+  deflectAngle: 70
+  sidewaysChance: 0.5
+  sidewaysAngle: {x: 100, y: 110}
+  sidewaysSpeed: 7
   closeDistance: 3
   farDistance: 12
   minSaveChance: 0.2
@@ -7996,6 +8256,7 @@ MonoBehaviour:
   lobApexHeight: 4
   catchHeight: 1
   raisedHandOffset: {x: 0.42, y: 1.4}
+  deckOffset: {x: 0, y: -0.4}
 --- !u!95 &1050638440
 Animator:
   serializedVersion: 7
@@ -8223,7 +8484,41 @@ MonoBehaviour:
   steerAngle: 30
   faceTolerance: 10
   holdTolerance: 0.35
+  avoidDistance: 3
+  avoidWidth: 1.4
+  avoidStrength: 1.2
+  stuckSpeed: 0.3
+  stuckTime: 1
+  backOffTime: 0.6
   capsizeTriesPerSecond: 1.2
+--- !u!114 &1050638448
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1050638434}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9449d624adf54284083cc6a3255d64cf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PaddleBlock
+  reach: 1.8
+  minHeight: 0.3
+  maxHeight: 3.2
+  activeTime: 0.4
+  missPenalty: 0.6
+  dropSpeed: 2
+  fastPassChance: 0.4
+  lobPassChance: 0.05
+  dribbleChance: 0.75
+  freeThrowChance: 0.5
+  perfectShotChance: 0.1
+  goodShotChance: 0.2
+  okShotChance: 0.35
+  poorShotChance: 0.5
+  aiTryChance: 0.8
+  aiLookAhead: 0.35
 --- !u!1 &1077794107
 GameObject:
   m_ObjectHideFlags: 0
@@ -9154,6 +9449,7 @@ GameObject:
   - component: {fileID: 1382500638}
   - component: {fileID: 1382500647}
   - component: {fileID: 1382500648}
+  - component: {fileID: 1382500649}
   m_Layer: 0
   m_Name: A5
   m_TagString: Untagged
@@ -9205,6 +9501,10 @@ MonoBehaviour:
   blockMaxHeight: 3.2
   otherSaveChance: 0.9
   reboundSpeed: 4
+  deflectAngle: 70
+  sidewaysChance: 0.5
+  sidewaysAngle: {x: 100, y: 110}
+  sidewaysSpeed: 7
   closeDistance: 3
   farDistance: 12
   minSaveChance: 0.2
@@ -9287,6 +9587,7 @@ MonoBehaviour:
   lobApexHeight: 4
   catchHeight: 1
   raisedHandOffset: {x: 0.42, y: 1.4}
+  deckOffset: {x: 0, y: -0.4}
 --- !u!114 &1382500642
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9494,7 +9795,41 @@ MonoBehaviour:
   steerAngle: 30
   faceTolerance: 10
   holdTolerance: 0.35
+  avoidDistance: 3
+  avoidWidth: 1.4
+  avoidStrength: 1.2
+  stuckSpeed: 0.3
+  stuckTime: 1
+  backOffTime: 0.6
   capsizeTriesPerSecond: 1.2
+--- !u!114 &1382500649
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1382500637}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9449d624adf54284083cc6a3255d64cf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PaddleBlock
+  reach: 1.8
+  minHeight: 0.3
+  maxHeight: 3.2
+  activeTime: 0.4
+  missPenalty: 0.6
+  dropSpeed: 2
+  fastPassChance: 0.4
+  lobPassChance: 0.05
+  dribbleChance: 0.75
+  freeThrowChance: 0.5
+  perfectShotChance: 0.1
+  goodShotChance: 0.2
+  okShotChance: 0.35
+  poorShotChance: 0.5
+  aiTryChance: 0.8
+  aiLookAhead: 0.35
 --- !u!1 &1473592017
 GameObject:
   m_ObjectHideFlags: 0
@@ -10155,6 +10490,7 @@ GameObject:
   - component: {fileID: 1662779322}
   - component: {fileID: 1662779331}
   - component: {fileID: 1662779332}
+  - component: {fileID: 1662779333}
   m_Layer: 0
   m_Name: A4
   m_TagString: Untagged
@@ -10206,6 +10542,10 @@ MonoBehaviour:
   blockMaxHeight: 3.2
   otherSaveChance: 0.9
   reboundSpeed: 4
+  deflectAngle: 70
+  sidewaysChance: 0.5
+  sidewaysAngle: {x: 100, y: 110}
+  sidewaysSpeed: 7
   closeDistance: 3
   farDistance: 12
   minSaveChance: 0.2
@@ -10288,6 +10628,7 @@ MonoBehaviour:
   lobApexHeight: 4
   catchHeight: 1
   raisedHandOffset: {x: 0.42, y: 1.4}
+  deckOffset: {x: 0, y: -0.4}
 --- !u!114 &1662779326
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10495,7 +10836,41 @@ MonoBehaviour:
   steerAngle: 30
   faceTolerance: 10
   holdTolerance: 0.35
+  avoidDistance: 3
+  avoidWidth: 1.4
+  avoidStrength: 1.2
+  stuckSpeed: 0.3
+  stuckTime: 1
+  backOffTime: 0.6
   capsizeTriesPerSecond: 1.2
+--- !u!114 &1662779333
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1662779321}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9449d624adf54284083cc6a3255d64cf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PaddleBlock
+  reach: 1.8
+  minHeight: 0.3
+  maxHeight: 3.2
+  activeTime: 0.4
+  missPenalty: 0.6
+  dropSpeed: 2
+  fastPassChance: 0.4
+  lobPassChance: 0.05
+  dribbleChance: 0.75
+  freeThrowChance: 0.5
+  perfectShotChance: 0.1
+  goodShotChance: 0.2
+  okShotChance: 0.35
+  poorShotChance: 0.5
+  aiTryChance: 0.8
+  aiLookAhead: 0.35
 --- !u!1 &1670195508
 GameObject:
   m_ObjectHideFlags: 0
@@ -11049,6 +11424,7 @@ GameObject:
   - component: {fileID: 1781563089}
   - component: {fileID: 1781563100}
   - component: {fileID: 1781563101}
+  - component: {fileID: 1781563102}
   m_Layer: 0
   m_Name: B4
   m_TagString: Untagged
@@ -11078,6 +11454,10 @@ MonoBehaviour:
   blockMaxHeight: 3.2
   otherSaveChance: 0.9
   reboundSpeed: 4
+  deflectAngle: 70
+  sidewaysChance: 0.5
+  sidewaysAngle: {x: 100, y: 110}
+  sidewaysSpeed: 7
   closeDistance: 3
   farDistance: 12
   minSaveChance: 0.2
@@ -11174,6 +11554,7 @@ MonoBehaviour:
   lobApexHeight: 4
   catchHeight: 1
   raisedHandOffset: {x: 0.42, y: 1.4}
+  deckOffset: {x: 0, y: -0.4}
 --- !u!95 &1781563094
 Animator:
   serializedVersion: 7
@@ -11401,7 +11782,41 @@ MonoBehaviour:
   steerAngle: 30
   faceTolerance: 10
   holdTolerance: 0.35
+  avoidDistance: 3
+  avoidWidth: 1.4
+  avoidStrength: 1.2
+  stuckSpeed: 0.3
+  stuckTime: 1
+  backOffTime: 0.6
   capsizeTriesPerSecond: 1.2
+--- !u!114 &1781563102
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1781563088}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9449d624adf54284083cc6a3255d64cf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PaddleBlock
+  reach: 1.8
+  minHeight: 0.3
+  maxHeight: 3.2
+  activeTime: 0.4
+  missPenalty: 0.6
+  dropSpeed: 2
+  fastPassChance: 0.4
+  lobPassChance: 0.05
+  dribbleChance: 0.75
+  freeThrowChance: 0.5
+  perfectShotChance: 0.1
+  goodShotChance: 0.2
+  okShotChance: 0.35
+  poorShotChance: 0.5
+  aiTryChance: 0.8
+  aiLookAhead: 0.35
 --- !u!1 &1788615118
 GameObject:
   m_ObjectHideFlags: 0

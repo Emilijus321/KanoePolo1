@@ -35,7 +35,7 @@ public class RulesManager : MonoBehaviour
 
     void Update()
     {
-        if (GoalRestart.Active || OutOfBounds.CornerActive) return;
+        if (GoalRestart.Active || OutOfBounds.SetPieceActive) return;
         bool clockRunning = GameManager.Instance == null || GameManager.Instance.ClockRunning;
         if (!clockRunning || !HasPossession) return;
 

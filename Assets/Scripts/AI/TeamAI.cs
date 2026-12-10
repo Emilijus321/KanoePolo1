@@ -28,8 +28,8 @@ public class TeamAI : MonoBehaviour
     public float lowZoneShift = 0.15f;     
     public float keeperClearance = 1f;
 
-    [Header("Kampinis")]
-    public float cornerMarkDistance = 2.5f;
+    [Header("Uzribis ir kampinis")]
+    public float markDistance = 2.5f;
 
     [Header("Puolimas (x - metrai nuo varzovu vartu, y - i sona)")]
     public Vector2 topCenter = new Vector2(10.5f, 0f);
@@ -88,7 +88,7 @@ public class TeamAI : MonoBehaviour
 
         if (goalRestart != null && GoalRestart.Active) { RestartBehaviour(); return; }
 
-        if (OutOfBounds.CornerActive) { CornerBehaviour(); return; }
+        if (OutOfBounds.SetPieceActive) { SetPieceBehaviour(); return; }
 
         BallHandler owner = ball.Owner;
         if (owner != null) { hasPossessionInfo = true; lastPossession = owner.team; }
@@ -267,24 +267,25 @@ public class TeamAI : MonoBehaviour
         return best;
     }
 
-    void CornerBehaviour()
+    // ---------- Uzribis ir kampinis ----------
+    void SetPieceBehaviour()
     {
         Vector2 ballPos = ball.transform.position;
-        Vector2 corner = OutOfBounds.CornerSpot;
-        bool attacking = OutOfBounds.CornerTeam == team;
+        Vector2 spot = OutOfBounds.SetPieceSpot;
+        bool attacking = OutOfBounds.SetPieceTeam == team;
         Attacking = attacking;
         cutter = null;
 
         chaseList.Clear();
         bool mayTake = attacking ? !OutOfBounds.HelperAllowed : OutOfBounds.HelperAllowed;
-        if (ball.Owner == null && mayTake && ball.Height <= chaseMaxHeight)
+        if (ball.Owner == null && mayTake && !ball.PickupLocked && ball.Height <= chaseMaxHeight)
         {
             PlayerAI c = NearestFieldPlayer(ballPos, null);
             if (c != null) chaseList.Add(c);
         }
 
-        PlayerAI marker = attacking ? null : NearestFieldPlayer(corner, chaseList);
-        Vector2 toGoal = ((Vector2)ownGoal.transform.position - corner).normalized;
+        PlayerAI marker = attacking ? null : NearestFieldPlayer(spot, chaseList);
+        Vector2 toGoal = ((Vector2)ownGoal.transform.position - spot).normalized;
 
         for (int i = 0; i < slots.Count; i++)
         {
@@ -294,29 +295,23 @@ public class TeamAI : MonoBehaviour
 
             if (p.Handler.HasBall)
             {
-                if (attacking) CornerCarrier(p, corner);
-                else HelperThrow(p, corner);
+                if (!attacking) HelperThrow(p, spot);
+                else if (p.Handler.BallOnDeck) p.Hold(spot, OutOfBounds.SetPieceFace);
                 continue;
             }
             if (chaseList.Contains(p)) { p.Chase(ballPos); continue; }
-            if (p == marker) { p.Hold(corner + toGoal * cornerMarkDistance, corner); continue; }
+            if (p == marker) { p.Hold(spot + toGoal * markDistance, spot); continue; }
 
             if (attacking) AttackRole(p, role, ballPos);
             else DefendRole(p, role, ballPos);
         }
     }
 
-    void CornerCarrier(PlayerAI p, Vector2 corner)
+    void HelperThrow(PlayerAI p, Vector2 spot)
     {
-        p.FaceWhileHolding(OutOfBounds.CornerFace);
-    }
-
-    void HelperThrow(PlayerAI p, Vector2 corner)
-    {
-        if (p.HasPlan || Time.time < p.CaughtAt + 0.3f) return;
-        float d = Vector2.Distance(p.transform.position, corner);
-        float power = Mathf.InverseLerp(p.Handler.minDribbleDistance, p.Handler.maxDribbleDistance, d);
-        p.PlanDribble(corner, power);
+        if (Time.time < p.CaughtAt + 0.4f) return;
+        float d = Vector2.Distance(p.Handler.HoldPoint.position, spot);
+        ball.TossTo(spot, Mathf.Clamp(d / 10f, 0.4f, 1.2f), p.Handler);
     }
 
     PlayerAI NearestFieldPlayer(Vector2 pos, List<PlayerAI> exclude)

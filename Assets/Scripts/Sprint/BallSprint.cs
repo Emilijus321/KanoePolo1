@@ -26,7 +26,6 @@ public class BallSprint : MonoBehaviour
     [Range(0f, 1f)] public float aiDuelSkill = 0.5f;
 
     [Header("Sasaja")]
-    public TMP_Text rhythmText;
     public GameObject duelPanel;
     public RectTransform duelMarker;
     public RectTransform duelGreenZone;
@@ -51,7 +50,6 @@ public class BallSprint : MonoBehaviour
         if (switcher == null) switcher = FindFirstObjectByType<PlayerSwitcher>();
         if (lineups == null || lineups.Length == 0)
             lineups = FindObjectsByType<TeamLineup>(FindObjectsSortMode.None);
-        if (rhythmText != null) rhythmText.gameObject.SetActive(false);
         if (duelPanel != null) duelPanel.SetActive(false);
     }
 
@@ -93,12 +91,10 @@ public class BallSprint : MonoBehaviour
         ball.ThrowIn(spot, throwInHeight);
         sprinterA.Begin(ball.transform, false, falseStart ? falseStartPenalty : 0f);
         sprinterB.Begin(ball.transform, true, 0f);
-        if (rhythmText != null) rhythmText.gameObject.SetActive(true);
 
         BallHandler first = null;
         while (first == null)
         {
-            UpdateRhythmText();
             if (Arrived(a)) first = a;
             else if (Arrived(b)) first = b;
             yield return null;
@@ -106,7 +102,6 @@ public class BallSprint : MonoBehaviour
 
         sprinterA.End();
         sprinterB.End();
-        if (rhythmText != null) rhythmText.gameObject.SetActive(false);
 
         BallHandler other = first == a ? b : a;
         BallHandler winner = first;
@@ -197,12 +192,5 @@ public class BallSprint : MonoBehaviour
     void Message(string text, float duration)
     {
         if (hud != null) hud.ShowMessage(text, duration);
-    }
-
-    void UpdateRhythmText()
-    {
-        if (rhythmText == null) return;
-        rhythmText.text = "<color=#FF8A00>A</color> ir <color=#FF8A00>D</color> paeiliui ritmu     Serija x" +
-                          sprinterA.Combo + "\n" + sprinterA.LastFeedback;
     }
 }

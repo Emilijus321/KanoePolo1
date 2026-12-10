@@ -1,14 +1,14 @@
 using System.Collections;
 using UnityEngine;
 
+[DefaultExecutionOrder(100)]
 public class OutOfBounds : MonoBehaviour
 {
     public static bool Active { get; private set; }
-    public static bool CornerActive { get; private set; }
-    public static TeamSide CornerTeam { get; private set; }
-    public static Vector2 CornerSpot { get; private set; }
-    public static Vector2 CornerFace { get; private set; }
-    public static float CornerRadius { get; private set; }
+    public static bool SetPieceActive { get; private set; }
+    public static TeamSide SetPieceTeam { get; private set; }
+    public static Vector2 SetPieceSpot { get; private set; }
+    public static Vector2 SetPieceFace { get; private set; }
     public static bool HelperAllowed { get; private set; }
     public static BallHandler ProtectedTaker { get; private set; }
 
@@ -26,35 +26,38 @@ public class OutOfBounds : MonoBehaviour
     public float insideOffset = 0.6f;
     public float restartDelay = 1f;
     public bool heldBallCanGoOut = true;
-    public float throwInGrace = 1f;
+    public float throwInGrace = 3f;
+    public float clearInside = 1f;
     public string outText = "UZRIBIS!";
 
     [Header("Kampinis")]
     public string cornerText = "KAMPINIS!";
-    public float cornerRadius = 2f;
-    public float cornerRaiseTime = 0.6f;
     public float helpMargin = 1.5f;
-    public float takerMoveSpeed = 3f;
-    public float takerTurnSpeed = 180f;
 
-    public TeamSide AwardedTeam { get; private set; }
+    [Header("Metikas")]
+    public float deckDelay = 0.6f;
+    public float spotInside = 1f;
+    public float spotRadius = 1.5f;
+    public float faceTolerance = 25f;
+    public float raiseTime = 0.6f;
+    public float faceDistance = 6f;
+    public float goalClearance = 2.5f;
+    public float takerMassFactor = 50f;
 
-    bool restricting;
     BallHandler throwInTaker;
     float graceUntil = -1f;
     bool helperUsed;
 
     Rigidbody2D takerRb;
     RigidbodyConstraints2D takerOldConstraints;
-    bool takerArrived;
+    float takerOldMass;
 
     void Awake()
     {
         Active = false;
-        CornerActive = false;
+        SetPieceActive = false;
         HelperAllowed = false;
         ProtectedTaker = null;
-        CornerRadius = cornerRadius;
         if (ball == null) ball = FindFirstObjectByType<Ball>();
         if (hud == null) hud = FindFirstObjectByType<HUDController>();
         if (rules == null) rules = FindFirstObjectByType<RulesManager>();
@@ -79,16 +82,15 @@ public class OutOfBounds : MonoBehaviour
         Ball.BallReset -= OnBallReset;
         ReleaseTaker();
         Active = false;
-        CornerActive = false;
+        SetPieceActive = false;
         HelperAllowed = false;
-        restricting = false;
         throwInTaker = null;
         graceUntil = -1f;
     }
 
     void FixedUpdate()
     {
-        if (ProtectedTaker != null && !CornerActive && !ProtectedTaker.HasBall) ReleaseTaker();
+        if (ProtectedTaker != null && !SetPieceActive && !ProtectedTaker.HasBall) ReleaseTaker();
 
         if (Active || ball == null || ball.InNet || !ball.HasLastTouch) return;
         if (!Playing()) return;
@@ -104,7 +106,7 @@ public class OutOfBounds : MonoBehaviour
 
         if (graceUntil > 0f)
         {
-            if (IsInside(p, 0f) || ball.Owner != null) graceUntil = -1f;
+            if (IsInside(p, -clearInside) || ball.Owner != null) graceUntil = -1f;
             else if (Time.time < graceUntil) return;
             else graceUntil = -1f;
         }
@@ -113,8 +115,8 @@ public class OutOfBounds : MonoBehaviour
 
         if (IsInside(p, outMargin)) return;
 
-        if (IsCorner(p)) StartCoroutine(HandleCorner(p));
-        else StartCoroutine(HandleOut(p));
+        if (GoalRestart.Active) StartCoroutine(ReturnBall(p));
+        else StartCoroutine(HandleSetPiece(p, CheckCorner(p)));
     }
 
     bool IsInside(Vector2 p, float margin)
@@ -123,9 +125,8 @@ public class OutOfBounds : MonoBehaviour
                Mathf.Abs(p.y) <= fieldWidth / 2f + margin;
     }
 
-    bool IsCorner(Vector2 p)
+    bool CheckCorner(Vector2 p)
     {
-        if (GoalRestart.Active) return false;
         if (Mathf.Abs(p.x) <= fieldLength / 2f + outMargin) return false;
 
         foreach (Goal g in Goal.All)
@@ -134,101 +135,154 @@ public class OutOfBounds : MonoBehaviour
         return false;
     }
 
-    // ---------- Uzribis ----------
+    // ---------- Po ivarcio ----------
 
-    IEnumerator HandleOut(Vector2 exitPoint)
+    IEnumerator ReturnBall(Vector2 exitPoint)
     {
         Active = true;
-        bool duringGoalRestart = GoalRestart.Active;
-        throwInTaker = null;
-        graceUntil = -1f;
-
         if (ball.Owner != null) ball.ThrowIn(exitPoint, 0f);
-
         ball.PickupLocked = true;
-
-        if (!duringGoalRestart)
-        {
-            AwardedTeam = Other(ball.LastTouchTeam);
-            ball.RestrictPickup = true;
-            ball.AllowedTeam = AwardedTeam;
-            restricting = true;
-
-            GameSounds.PlayWhistle();
-            if (hud != null) hud.ShowMessage(outText, restartDelay + 0.5f);
-        }
 
         yield return new WaitForSeconds(restartDelay);
 
         float maxX = fieldLength / 2f - insideOffset;
         float maxY = fieldWidth / 2f - insideOffset;
-        Vector2 spot = new Vector2(Mathf.Clamp(exitPoint.x, -maxX, maxX),
-                                   Mathf.Clamp(exitPoint.y, -maxY, maxY));
-
-        ball.ThrowIn(spot, 0f);
+        ball.ThrowIn(new Vector2(Mathf.Clamp(exitPoint.x, -maxX, maxX), Mathf.Clamp(exitPoint.y, -maxY, maxY)), 0f);
         ball.PickupLocked = false;
         Active = false;
     }
 
-    // ---------- Kampinis ----------
+    // ---------- Uzribis ir kampinis ----------
 
-    IEnumerator HandleCorner(Vector2 exitPoint)
+    IEnumerator HandleSetPiece(Vector2 exitPoint, bool corner)
     {
         Active = true;
-        CornerActive = true;
-        CornerRadius = cornerRadius;
+        SetPieceActive = true;
         throwInTaker = null;
         graceUntil = -1f;
         helperUsed = false;
         ReleaseTaker();
 
-        TeamSide defenders = ball.LastTouchTeam;
-        CornerTeam = Other(defenders);
-        float ySide = exitPoint.y >= 0f ? 1f : -1f;
-        CornerSpot = new Vector2(Mathf.Sign(exitPoint.x) * fieldLength / 2f, ySide * fieldWidth / 2f);
-        CornerFace = new Vector2(CornerSpot.x * 0.6f, 0f);
+        TeamSide lastTouch = ball.LastTouchTeam;
+        SetPieceTeam = Other(lastTouch);
+        ChooseSpot(exitPoint, corner);
 
         if (ball.Owner != null) ball.ThrowIn(exitPoint, 0f);
 
         ball.RestrictPickup = true;
-        ball.AllowedTeam = CornerTeam;
+        ball.AllowedTeam = SetPieceTeam;
 
         GameSounds.PlayWhistle();
-        if (hud != null) hud.ShowMessage(cornerText, 1.5f);
+        if (hud != null) hud.ShowMessage(corner ? cornerText : outText, 1.5f);
 
+        if (!corner)
+        {
+            ball.PickupLocked = true;
+            yield return new WaitForSeconds(restartDelay);
+            ball.ThrowIn(SetPieceSpot, 0f);
+            ball.PickupLocked = false;
+        }
+
+        bool raising = false;
         float raisedSince = -1f;
+        float deckAt = -1f;
+
         while (true)
         {
             yield return new WaitForFixedUpdate();
 
-            if (!Playing()) { ReleaseTaker(); EndCorner(); yield break; }
+            if (!Playing()) { ReleaseTaker(); EndSetPiece(); yield break; }
 
             BallHandler owner = ball.Owner;
 
             if (owner == null)
             {
-                HelperAllowed = !helperUsed && DefenderMuchCloser(defenders);
-                ball.AllowedTeam = HelperAllowed ? defenders : CornerTeam;
+                HelperAllowed = corner && !helperUsed && DefenderMuchCloser(lastTouch);
+                ball.AllowedTeam = HelperAllowed ? lastTouch : SetPieceTeam;
             }
 
-            if (owner != null && owner.team == CornerTeam && owner != ProtectedTaker) SetTaker(owner);
-            if (ProtectedTaker != null && owner != ProtectedTaker) ReleaseTaker();
-
-            bool ready = ProtectedTaker != null && MoveTakerToCorner();
-            ball.ShowRaised = ready;
-
-            if (ready)
+            if (owner != null && owner.team == SetPieceTeam && owner != ProtectedTaker)
             {
-                if (raisedSince < 0f) raisedSince = Time.time;
-                if (Time.time - raisedSince >= cornerRaiseTime) break;
+                SetTaker(owner);
+                owner.PlayPutOnDeck();
+                deckAt = Time.time + deckDelay;
+                raising = false;
             }
-            else raisedSince = -1f;
+            if (ProtectedTaker != null && owner != ProtectedTaker)
+            {
+                ReleaseTaker();
+                raising = false;
+            }
+
+            if (ProtectedTaker != null && !raising && !ball.OnDeck && Time.time >= deckAt)
+                ball.OnDeck = true;
+
+            if (ProtectedTaker != null && !raising && ball.OnDeck && InPosition(ProtectedTaker))
+            {
+                raising = true;
+                raisedSince = Time.time;
+                takerRb.linearVelocity = Vector2.zero;
+                takerRb.angularVelocity = 0f;
+                takerRb.constraints = takerOldConstraints | RigidbodyConstraints2D.FreezeAll;
+            }
+
+            ball.ShowRaised = raising;
+            if (raising && Time.time - raisedSince >= raiseTime) break;
         }
 
+        ball.OnDeck = false;
+        takerRb.constraints = takerOldConstraints | RigidbodyConstraints2D.FreezePosition;
         GameSounds.PlayWhistle();
-        if (rules != null) rules.StartPossession(CornerTeam);
+        if (rules != null) rules.StartPossession(SetPieceTeam);
         throwInTaker = ProtectedTaker;
-        EndCorner();
+        EndSetPiece();
+    }
+
+    void ChooseSpot(Vector2 exitPoint, bool corner)
+    {
+        float halfL = fieldLength / 2f - spotInside;
+        float halfW = fieldWidth / 2f - spotInside;
+        float sx = Mathf.Sign(exitPoint.x);
+        float sy = exitPoint.y >= 0f ? 1f : -1f;
+
+        if (corner)
+        {
+            SetPieceSpot = new Vector2(sx * halfL, sy * halfW);
+            SetPieceFace = new Vector2(SetPieceSpot.x * 0.6f, 0f);
+        }
+        else if (Mathf.Abs(exitPoint.x) > fieldLength / 2f + outMargin)
+        {
+            float y = Mathf.Clamp(exitPoint.y, -halfW, halfW);
+            if (Mathf.Abs(y) < goalClearance) y = sy * goalClearance;
+            SetPieceSpot = new Vector2(sx * halfL, y);
+            SetPieceFace = SetPieceSpot + new Vector2(-sx * faceDistance, 0f);
+        }
+        else
+        {
+            SetPieceSpot = new Vector2(Mathf.Clamp(exitPoint.x, -halfL, halfL), sy * halfW);
+            SetPieceFace = SetPieceSpot + new Vector2(0f, -sy * faceDistance);
+        }
+    }
+
+    void EndSetPiece()
+    {
+        ball.ShowRaised = false;
+        ball.RestrictPickup = false;
+        ball.PickupLocked = false;
+        HelperAllowed = false;
+        SetPieceActive = false;
+        Active = false;
+    }
+
+    // ---------- Metikas ----------
+
+    bool InPosition(BallHandler h)
+    {
+        Vector2 pos = h.transform.position;
+        if (!IsInside(pos, 0f)) return false;
+        if (Vector2.Distance(pos, SetPieceSpot) > spotRadius) return false;
+        Vector2 forward = -h.transform.up;
+        return Vector2.Angle(forward, SetPieceFace - SetPieceSpot) <= faceTolerance;
     }
 
     void SetTaker(BallHandler h)
@@ -237,52 +291,19 @@ public class OutOfBounds : MonoBehaviour
         ProtectedTaker = h;
         takerRb = h.GetComponent<Rigidbody2D>();
         takerOldConstraints = takerRb.constraints;
-        takerArrived = false;
-    }
-
-    bool MoveTakerToCorner()
-    {
-        if (!takerArrived)
-        {
-            takerRb.linearVelocity = Vector2.zero;
-            Vector2 next = Vector2.MoveTowards(takerRb.position, CornerSpot, takerMoveSpeed * Time.fixedDeltaTime);
-            takerRb.MovePosition(next);
-
-            if (Vector2.Distance(next, CornerSpot) < 0.05f)
-            {
-                takerArrived = true;
-                takerRb.constraints = takerOldConstraints | RigidbodyConstraints2D.FreezePosition;
-            }
-        }
-
-        float target = FaceAngle(CornerFace - CornerSpot);
-        takerRb.angularVelocity = 0f;
-        float rot = Mathf.MoveTowardsAngle(takerRb.rotation, target, takerTurnSpeed * Time.fixedDeltaTime);
-        takerRb.MoveRotation(rot);
-
-        return takerArrived && Mathf.Abs(Mathf.DeltaAngle(rot, target)) < 3f;
+        takerOldMass = takerRb.mass;
+        takerRb.mass = takerOldMass * takerMassFactor;
     }
 
     void ReleaseTaker()
     {
-        if (takerRb != null) takerRb.constraints = takerOldConstraints;
+        if (takerRb != null)
+        {
+            takerRb.constraints = takerOldConstraints;
+            takerRb.mass = takerOldMass;
+        }
         takerRb = null;
-        takerArrived = false;
         ProtectedTaker = null;
-    }
-
-    static float FaceAngle(Vector2 dir)
-    {
-        return Mathf.Atan2(dir.x, -dir.y) * Mathf.Rad2Deg;
-    }
-
-    void EndCorner()
-    {
-        ball.ShowRaised = false;
-        ball.RestrictPickup = false;
-        HelperAllowed = false;
-        CornerActive = false;
-        Active = false;
     }
 
     bool DefenderMuchCloser(TeamSide defenders)
@@ -312,26 +333,17 @@ public class OutOfBounds : MonoBehaviour
 
     void OnCaught(BallHandler handler)
     {
-        if (restricting && handler.team == AwardedTeam)
-        {
-            ball.RestrictPickup = false;
-            restricting = false;
-            throwInTaker = handler;
-        }
-
-        if (CornerActive && handler.team != CornerTeam) helperUsed = true;
+        if (SetPieceActive && handler.team != SetPieceTeam) helperUsed = true;
     }
 
     void OnBallReset()
     {
-        if (CornerActive)
+        if (Active)
         {
             StopAllCoroutines();
-            EndCorner();
+            EndSetPiece();
         }
         ReleaseTaker();
-        if (restricting) ball.RestrictPickup = false;
-        restricting = false;
         throwInTaker = null;
         graceUntil = -1f;
     }

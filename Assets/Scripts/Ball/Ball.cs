@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+public enum ThrowKind { None, Shot, FastPass, LobPass, Dribble, FreeThrow }
 
 [RequireComponent(typeof(Rigidbody2D))]
 public class Ball : MonoBehaviour
@@ -39,6 +40,8 @@ public class Ball : MonoBehaviour
     public float outOfNetDistance = 1f; 
     public float raisedHoldHeight = 2.2f;
     public float raiseDuration = 0.6f;
+    public float deckHeight = 0.4f;
+    public float tossHeight = 1.5f;
     public TeamSide LastTouchTeam { get; private set; }
     public bool HasLastTouch { get; private set; }
 
@@ -55,6 +58,9 @@ public class Ball : MonoBehaviour
     public bool RestrictPickup { get; set; }
     public TeamSide AllowedTeam { get; set; }
     public bool ShowRaised { get; set; }
+    public ThrowKind Kind { get; private set; }
+    public int ThrowId { get; private set; }
+    public bool OnDeck { get => onDeck && Owner != null; set => onDeck = value; }
 
     public static event System.Action<BallHandler> Caught;
     public static event System.Action<Goal> GoalScored;
@@ -71,6 +77,8 @@ public class Ball : MonoBehaviour
     float blockedUntil;
     bool touchedWater = true;
     float raiseT;
+    bool onDeck;
+    bool tossing;
 
     void Awake()
     {
@@ -85,13 +93,13 @@ public class Ball : MonoBehaviour
 
     void FixedUpdate()
     {
-        if (InNet) return;
+        if (InNet || tossing) return;
 
         if (Owner != null)
         {
             raiseT = Mathf.MoveTowards(raiseT, ShowRaised ? 1f : 0f, Time.fixedDeltaTime / raiseDuration);
             transform.position = HeldPosition();
-            Height = Mathf.Lerp(holdHeight, raisedHoldHeight, raiseT);
+            Height = Mathf.Lerp(OnDeck ? deckHeight : holdHeight, raisedHoldHeight, raiseT);
             VerticalSpeed = 0f;
             lastPosition = transform.position;
             return;
@@ -110,7 +118,7 @@ public class Ball : MonoBehaviour
         if (Owner != null)
             transform.position = HeldPosition();
 
-        bool visible = Owner == null || raiseT > 0f || (!hideWhileHeld && !Owner.IsCapsized);
+        bool visible = Owner == null || raiseT > 0f || OnDeck || (!hideWhileHeld && !Owner.IsCapsized);
         SetVisible(visual, visible);
         SetVisible(shadow, visible);
         if (visualRenderer != null)
@@ -145,6 +153,7 @@ public class Ball : MonoBehaviour
         if (Height <= 0f)
         {
             Height = 0f;
+            Kind = ThrowKind.None;
             touchedWater = true;
             if (-VerticalSpeed >= minSplashSpeed) SpawnSplash();
             VerticalSpeed = VerticalSpeed < -2f ? -VerticalSpeed * bounce : 0f;
@@ -234,6 +243,7 @@ public class Ball : MonoBehaviour
     public void ResetToCenter()
     {
         StopAllCoroutines();
+        tossing = false;
         if (Owner != null) Owner.OnBallLost();
         Owner = null;
         IsShot = false;
@@ -277,6 +287,8 @@ public class Ball : MonoBehaviour
     {
         Owner = handler;
         raiseT = 0f;
+        onDeck = false;
+        Kind = ThrowKind.None;
         SetLastTouch(handler);
         IsShot = false;
         rb.simulated = false;
@@ -303,9 +315,11 @@ public class Ball : MonoBehaviour
         lastPosition = position;
     }
 
-    public void Release(Vector2 horizontalVelocity, float verticalSpeed, BallHandler thrower, float blockTime = -1f)
+    public void Release(Vector2 horizontalVelocity, float verticalSpeed, BallHandler thrower, float blockTime = -1f, ThrowKind kind = ThrowKind.FreeThrow)
     {
         Owner = null;
+        Kind = kind;
+        ThrowId++;
         SetLastTouch(thrower);
         Vector2 start = thrower.HoldPoint.position;
         transform.position = start;
@@ -330,6 +344,7 @@ public class Ball : MonoBehaviour
 
     public void Deflect(Vector2 position, Vector2 velocity, float verticalSpeed, BallHandler toucher = null)
     {
+        Kind = ThrowKind.None;
         if (toucher != null)
         {
             SetLastTouch(toucher);
@@ -346,6 +361,7 @@ public class Ball : MonoBehaviour
     public void ThrowIn(Vector2 position, float height)
     {
         StopAllCoroutines();
+        tossing = false;
         if (Owner != null) Owner.OnBallLost();
         Owner = null;
         IsShot = false;
@@ -389,6 +405,44 @@ public class Ball : MonoBehaviour
     }
     Vector3 HeldPosition()
     {
-        return Vector3.Lerp(Owner.HoldPoint.position, Owner.RaisedHoldPosition, raiseT);
+        Vector3 from = OnDeck ? Owner.DeckPosition : Owner.HoldPoint.position;
+        return Vector3.Lerp(from, Owner.RaisedHoldPosition, raiseT);
+    }
+    public void TossTo(Vector2 target, float duration, BallHandler thrower)
+    {
+        StartCoroutine(TossRoutine(target, duration, thrower));
+    }
+
+    IEnumerator TossRoutine(Vector2 target, float duration, BallHandler thrower)
+    {
+        Vector2 start = thrower.HoldPoint.position;
+        if (Owner != null) Owner.OnBallLost();
+        Owner = null;
+        SetLastTouch(thrower);
+        tossing = true;
+        PickupLocked = true;
+        rb.simulated = false;
+
+        float t = 0f;
+        while (t < duration)
+        {
+            t += Time.deltaTime;
+            float k = Mathf.Clamp01(t / duration);
+            transform.position = Vector2.Lerp(start, target, k);
+            Height = Mathf.Lerp(holdHeight, 0f, k) + tossHeight * 4f * k * (1f - k);
+            yield return null;
+        }
+
+        rb.simulated = true;
+        transform.position = target;
+        rb.position = target;
+        rb.linearVelocity = Vector2.zero;
+        Height = 0f;
+        VerticalSpeed = 0f;
+        touchedWater = true;
+        blockedHandler = null;
+        lastPosition = target;
+        tossing = false;
+        PickupLocked = false;
     }
 }

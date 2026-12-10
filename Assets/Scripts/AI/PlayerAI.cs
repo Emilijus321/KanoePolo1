@@ -1,17 +1,24 @@
 using UnityEngine;
 
-// Vieno zaidejo "rankos": vykdo TeamAI komandas (plaukti, stumti, pulti, perduoti, mesti).
 [RequireComponent(typeof(BallHandler))]
 [RequireComponent(typeof(KayakController))]
 public class PlayerAI : MonoBehaviour
 {
     [Header("Plaukimas")]
-    public float arriveRadius = 0.8f;     // kaip arti tikslo laikoma "atplaukiau"
-    public float slowRadius = 4f;         // nuo kokio atstumo pradeda leteti
-    public float brakeFactor = 1.2f;      // stabdo, jei greitis didesnis uz atstuma * sis skaicius
-    public float steerAngle = 30f;        // kaip staigiai sukasi
-    public float faceTolerance = 10f;     // kiek laipsniu leidziama nukrypti pries perduodant / metant
+    public float arriveRadius = 0.8f;
+    public float slowRadius = 4f;
+    public float brakeFactor = 1.2f;
+    public float steerAngle = 30f;
+    public float faceTolerance = 10f;
     public float holdTolerance = 0.35f;
+
+    [Header("Kliuciu apiplaukimas")]
+    public float avoidDistance = 3f;
+    public float avoidWidth = 1.4f;
+    public float avoidStrength = 1.2f;
+    public float stuckSpeed = 0.3f;
+    public float stuckTime = 1f;
+    public float backOffTime = 0.6f;
 
     [Header("Spaudimas")]
     public float capsizeTriesPerSecond = 1.2f;
@@ -51,6 +58,9 @@ public class PlayerAI : MonoBehaviour
 
     bool hasHoldFace;
     Vector2 holdFace;
+    float stuckTimer;
+    float backOffUntil = -1f;
+    float backOffTurn;
 
     Vector2 Forward => -transform.up;
     Vector2 Pos => transform.position;
@@ -82,7 +92,6 @@ public class PlayerAI : MonoBehaviour
         tight = false;
     }
 
-    // Kaip MoveTo, bet vieta laikoma tiksliai: nustumtas iskart grizta
     public void Hold(Vector2 position, Vector2 face)
     {
         MoveTo(position, face);
@@ -116,9 +125,9 @@ public class PlayerAI : MonoBehaviour
 
         if (!active || !IsAIControlled || PauseMenu.IsPaused) return;
         if (capsize != null && capsize.IsCapsized) return;
-        if (keeper != null && keeper.LocksMovement) return;   // vartuose valdo Goalkeeper
+        if (keeper != null && keeper.LocksMovement) return;
 
-        if (Handler.HasBall) { ExecutePlan(); hasHoldFace = false; return; }
+        if (Handler.HasBall && !Handler.BallOnDeck) { ExecutePlan(); hasHoldFace = false; return; }
 
         switch (mode)
         {
@@ -142,14 +151,12 @@ public class PlayerAI : MonoBehaviour
 
         if (arrived)
         {
-            // stovi vietoje ir ziuri i kamuoli
             float a = Vector2.SignedAngle(Forward, faceTarget - Pos);
             float brake = Vector2.Dot(rb.linearVelocity, Forward) > 0.5f ? -0.4f : 0f;
             kayak.SetAIInput(brake, Mathf.Clamp(a / steerAngle, -1f, 1f) * 0.6f);
             return;
         }
 
-        // stabdo pries tiksla, kad neprasoktu
         float closing = Vector2.Dot(rb.linearVelocity, to / Mathf.Max(dist, 0.01f));
         if (dist < slowRadius && closing > dist * brakeFactor)
         {
@@ -161,69 +168,106 @@ public class PlayerAI : MonoBehaviour
         DriveTo(target, Mathf.Clamp(dist / slowRadius, 0.35f, 1f));
     }
 
-    void DriveTo(Vector2 position, float speed)
+    void DriveTo(Vector2 position, float speed, Transform ignore = null)
     {
+        if (Time.time < backOffUntil)
+        {
+            kayak.SetAIInput(-0.8f, backOffTurn);
+            return;
+        }
         Vector2 to = position - Pos;
         float angle = Vector2.SignedAngle(Forward, to);
         float abs = Mathf.Abs(angle);
         float turn = Mathf.Clamp(angle / steerAngle, -1f, 1f);
         float forward;
 
-        if (abs < 45f) forward = speed;                       // tikslas priekyje - plaukia
-        else if (abs > 135f && to.magnitude < 4f)             // arti uz nugaros - atbuline eiga
+        if (abs < 45f) forward = speed;
+        else if (abs > 135f && to.magnitude < 4f)
         {
             forward = -0.7f;
             turn = -Mathf.Clamp((180f - abs) * Mathf.Sign(angle) / steerAngle, -1f, 1f);
         }
-        else forward = 0.2f;                                  // pirma atsisuka
+        else forward = 0.2f;
+
+        if (forward > 0f && to.magnitude > 1.5f)
+            turn = Mathf.Clamp(turn + AvoidTurn(ignore), -1f, 1f);
+
+        if (forward > 0.3f && rb.linearVelocity.magnitude < stuckSpeed)
+        {
+            stuckTimer += Time.deltaTime;
+            if (stuckTimer > stuckTime)
+            {
+                stuckTimer = 0f;
+                backOffUntil = Time.time + backOffTime;
+                backOffTurn = turn >= 0f ? -1f : 1f;
+            }
+        }
+        else stuckTimer = 0f;
 
         kayak.SetAIInput(forward, turn);
+    }
+    float AvoidTurn(Transform ignore)
+    {
+        Vector2 fwd = Forward;
+        Vector2 left = new Vector2(-fwd.y, fwd.x);
+        float steer = 0f;
+
+        foreach (BallHandler h in BallHandler.All)
+        {
+            if (h == null || h == Handler || h.transform == ignore) continue;
+            Vector2 rel = (Vector2)h.transform.position - Pos;
+            float ahead = Vector2.Dot(rel, fwd);
+            if (ahead <= 0f || ahead > avoidDistance) continue;
+            float side = Vector2.Dot(rel, left);
+            if (Mathf.Abs(side) > avoidWidth) continue;
+            steer += (side >= 0f ? -1f : 1f) * (1f - ahead / avoidDistance);
+        }
+        return Mathf.Clamp(steer * avoidStrength, -1f, 1f);
     }
 
     void DoPush()
     {
         if (pushTarget == null) { kayak.SetAIInput(0f, 0f); return; }
         Vector2 defender = pushTarget.position;
-        Vector2 approach = defender + pushOffset;              // vieta gynejo krasto puseje
+        Vector2 approach = defender + pushOffset;
         bool inPosition = Vector2.Distance(Pos, approach) <= 1.2f || Vector2.Distance(Pos, defender) <= 2.2f;
-        DriveTo(inPosition ? defender : approach, 1f);         // pasieke vieta - irkluoja i gyneja
+        DriveTo(inPosition ? defender : approach, 1f, pushTarget);
     }
 
-    void DoPress()
-    {
-        if (pressTarget == null || !pressTarget.HasBall) { kayak.SetAIInput(0f, 0f); return; }
-        DriveTo(pressTarget.ReachCenter, 1f);
-        if (capsize != null && Random.value < capsizeTriesPerSecond * Time.deltaTime)
-            capsize.TryCapsizeNearest();
-    }
-
-    void ExecutePlan()
-    {
-        if (plan == Plan.None)
+        void DoPress()
         {
-            // laukia sprendimo; jei nurodyta - atsisuka i ta, kam rengiasi perduoti
-            if (hasHoldFace)
+            if (pressTarget == null || !pressTarget.HasBall) { kayak.SetAIInput(0f, 0f); return; }
+            DriveTo(pressTarget.ReachCenter, 1f, pressTarget.transform);
+            if (capsize != null && Random.value < capsizeTriesPerSecond * Time.deltaTime)
+                capsize.TryCapsizeNearest();
+        }
+
+        void ExecutePlan()
+        {
+            if (plan == Plan.None)
             {
-                float a = Vector2.SignedAngle(Forward, holdFace - Pos);
-                kayak.SetAIInput(0f, Mathf.Clamp(a / steerAngle, -1f, 1f));
+                if (hasHoldFace)
+                {
+                    float a = Vector2.SignedAngle(Forward, holdFace - Pos);
+                    kayak.SetAIInput(0f, Mathf.Clamp(a / steerAngle, -1f, 1f));
+                }
+                else kayak.SetAIInput(0f, 0f);
+                return;
             }
-            else kayak.SetAIInput(0f, 0f);
-            return;
-        }
-        if (plan == Plan.Pass && passTarget == null) { plan = Plan.None; return; }
+            if (plan == Plan.Pass && passTarget == null) { plan = Plan.None; return; }
 
-        Vector2 aimAt = plan == Plan.Pass ? passTarget.ReachCenter : planAim;
-        float angle = Vector2.SignedAngle(Forward, aimAt - Pos);
-        kayak.SetAIInput(0f, Mathf.Clamp(angle / steerAngle, -1f, 1f));
+            Vector2 aimAt = plan == Plan.Pass ? passTarget.ReachCenter : planAim;
+            float angle = Vector2.SignedAngle(Forward, aimAt - Pos);
+            kayak.SetAIInput(0f, Mathf.Clamp(angle / steerAngle, -1f, 1f));
 
-        if (Mathf.Abs(angle) <= faceTolerance)
-        {
-            kayak.SetAIInput(0f, 0f);
-            if (plan == Plan.Pass) Handler.Pass(passLob);
-            else if (plan == Plan.Shoot) Handler.Shoot(planValue);
-            else Handler.Dribble(planValue);
-            plan = Plan.None;
+            if (Mathf.Abs(angle) <= faceTolerance)
+            {
+                kayak.SetAIInput(0f, 0f);
+                if (plan == Plan.Pass) Handler.Pass(passLob);
+                else if (plan == Plan.Shoot) Handler.Shoot(planValue);
+                else Handler.Dribble(planValue);
+                plan = Plan.None;
+            }
+            else if (Time.time - planStart > 3f) plan = Plan.None;
         }
-        else if (Time.time - planStart > 3f) plan = Plan.None;   // nepavyko atsisukti - sprendzia is naujo
-    }
 }
