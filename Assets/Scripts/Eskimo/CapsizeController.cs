@@ -91,6 +91,9 @@ public class CapsizeController : MonoBehaviour
 
         lastPushTime = Time.time;
         target.Capsize(handler.ReachCenter);
+
+        Vector2 toTarget = (Vector2)target.transform.position - (Vector2)transform.position;
+        handler.PlayPush(Vector2.Dot(toTarget, -(Vector2)transform.right) >= 0f);
         return true;
     }
     public void Capsize(Vector2 pusherPosition)

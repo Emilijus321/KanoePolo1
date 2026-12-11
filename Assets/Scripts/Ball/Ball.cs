@@ -68,6 +68,7 @@ public class Ball : MonoBehaviour
     public static event System.Action BallReset;
     public static event System.Action<BallHandler> Thrown;
     public static event System.Action<BallHandler> Saved;
+    public static event System.Action<Vector2, float> Landed;
 
     Rigidbody2D rb;
     Vector2 lastPosition;
@@ -155,7 +156,11 @@ public class Ball : MonoBehaviour
             Height = 0f;
             Kind = ThrowKind.None;
             touchedWater = true;
-            if (-VerticalSpeed >= minSplashSpeed) SpawnSplash();
+            if (-VerticalSpeed >= minSplashSpeed)
+            {
+                SpawnSplash();
+                Landed?.Invoke(rb.position, -VerticalSpeed);
+            }
             VerticalSpeed = VerticalSpeed < -2f ? -VerticalSpeed * bounce : 0f;
             rb.linearVelocity *= 0.6f;
         }

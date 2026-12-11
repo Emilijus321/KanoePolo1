@@ -8,6 +8,7 @@ public enum ShotQuality { Perfect, Good, Ok, Poor, Late }
 public class BallHandler : MonoBehaviour
 {
     public static readonly List<BallHandler> All = new List<BallHandler>();
+    public static event System.Action<BallHandler> Faked;
 
     public Transform holdPoint;
     public Animator animator;
@@ -31,7 +32,14 @@ public class BallHandler : MonoBehaviour
     public float targetHeight = 2.5f;
     public float maxVerticalSpeed = 12f;
     public float aimAngle = 45f;
-    public float releaseDelay = 0.15f;
+
+    [Header("Animacijos ir fake metimas")]
+    public float fakeMaxHold = 0.25f;
+    public float aiWindUpTime = 0.4f;
+    public float shotReleaseDelay = 0.13f;
+    public float fastPassReleaseDelay = 0.27f;
+    public float lobPassReleaseDelay = 0.45f;
+    public float dribbleReleaseDelay = 0.27f;
 
     [Header("Metimo paklaidos")]
     public float goodHeightError = 0.35f;
@@ -53,10 +61,10 @@ public class BallHandler : MonoBehaviour
     public float dribbleVerticalSpeed = 2.5f;
 
     [Header("Perdavimas (desinys peles – greitas, Q – aukstas)")]
-    public float passAngle = 60f;            
-    public float maxPassDistance = 20f;       
-    public float fastPassSpeed = 13f;      
-    public float lobApexHeight = 4f;          
+    public float passAngle = 60f;
+    public float maxPassDistance = 20f;
+    public float fastPassSpeed = 13f;
+    public float lobApexHeight = 4f;
     public float catchHeight = 1f;
 
     public Ball Ball { get; private set; }
@@ -73,11 +81,8 @@ public class BallHandler : MonoBehaviour
     bool releasing;
     float chargeStart;
     float holdStartTime;
-    bool animHasBallParam;
-    bool animThrowParam;
-
-    bool animRaiseParam;
-    bool animDeckParam;
+    readonly HashSet<string> animParams = new HashSet<string>();
+    bool windUp;
 
     [Header("Iskeltas kamuolys")]
     public Vector2 raisedHandOffset = new Vector2(0.42f, 1.4f);
@@ -99,12 +104,7 @@ public class BallHandler : MonoBehaviour
         if (animator != null)
         {
             foreach (AnimatorControllerParameter p in animator.parameters)
-            {
-                if (p.name == "HasBall") animHasBallParam = true;
-                if (p.name == "Throw") animThrowParam = true;
-                if (p.name == "IsRaisingBall") animRaiseParam = true;
-                if (p.name == "PutOnDeck") animDeckParam = true;
-            }
+                animParams.Add(p.name);
         }
         if (shotMeter != null) shotMeter.SetPerfectZone(perfectFrom);
     }
@@ -113,15 +113,39 @@ public class BallHandler : MonoBehaviour
     {
         if (playerControlled) ReadInput();
 
-        if (animHasBallParam)
+        if (windUp && !releasing && (!HasBall || IsCapsized))
+        {
+            chargingShot = false;
+            SetWindUp(false);
+            if (shotMeter != null) shotMeter.Hide();
+        }
+
+        if (animParams.Contains("HasBall"))
             animator.SetBool("HasBall", HasBall);
 
-        if (animRaiseParam)
+        if (animParams.Contains("IsRaisingBall"))
             animator.SetBool("IsRaisingBall", HasBall && Ball.ShowRaised);
     }
+
     public void PlayPutOnDeck()
     {
-        if (animDeckParam) animator.SetTrigger("PutOnDeck");
+        AnimTrigger("PutOnDeck");
+    }
+
+    public void PlayPush(bool left)
+    {
+        AnimTrigger(left ? "PushLeft" : "PushRight");
+    }
+
+    void AnimTrigger(string name)
+    {
+        if (animParams.Contains(name)) animator.SetTrigger(name);
+    }
+
+    void SetWindUp(bool on)
+    {
+        windUp = on;
+        if (animParams.Contains("ChargingShot")) animator.SetBool("ChargingShot", on);
     }
 
     void ReadInput()
@@ -137,17 +161,20 @@ public class BallHandler : MonoBehaviour
         {
             chargingShot = true;
             chargeStart = Time.time;
+            SetWindUp(true);
         }
 
         if (chargingShot)
         {
-            float meter = (Time.time - chargeStart) / meterFillTime;
+            float held = Time.time - chargeStart;
+            float meter = held / meterFillTime;
             if (shotMeter != null) shotMeter.ShowCharging(meter, meter > 1f + lateTime / meterFillTime);
 
             if (mouse.leftButton.wasReleasedThisFrame)
             {
                 chargingShot = false;
-                Shoot(meter);
+                if (held < fakeMaxHold) Fake();
+                else Shoot(meter);
             }
         }
 
@@ -170,6 +197,18 @@ public class BallHandler : MonoBehaviour
             else if (kb.qKey.wasPressedThisFrame) Pass(true);
         }
     }
+
+    public void Fake()
+    {
+        if (!HasBall || releasing || IsCapsized) return;
+
+        chargingShot = false;
+        if (shotMeter != null) shotMeter.Hide();
+        SetWindUp(false);
+        AnimTrigger("ShotFake");
+        Faked?.Invoke(this);
+    }
+
     public ShotQuality EvaluateShot(float meter)
     {
         if (meter > 1f + lateTime / meterFillTime) return ShotQuality.Late;
@@ -317,9 +356,25 @@ public class BallHandler : MonoBehaviour
         releasing = true;
         chargingShot = false;
         chargingDribble = false;
-        if (animThrowParam) animator.SetTrigger("Throw");
 
-        yield return new WaitForSeconds(releaseDelay);
+        bool shotAnim = kind == ThrowKind.Shot || kind == ThrowKind.FreeThrow;
+        if (shotAnim && !windUp && animParams.Contains("ChargingShot"))
+        {
+            SetWindUp(true);
+            yield return new WaitForSeconds(aiWindUpTime);
+
+            if (!HasBall || IsCapsized)
+            {
+                SetWindUp(false);
+                releasing = false;
+                yield break;
+            }
+        }
+
+        SetWindUp(false);
+        AnimTrigger(ThrowTrigger(kind));
+
+        yield return new WaitForSeconds(ReleaseDelay(kind));
 
         if (Ball != null)
         {
@@ -330,6 +385,28 @@ public class BallHandler : MonoBehaviour
 
         yield return new WaitForSeconds(0.3f);
         releasing = false;
+    }
+
+    string ThrowTrigger(ThrowKind kind)
+    {
+        switch (kind)
+        {
+            case ThrowKind.FastPass: return "FastPass";
+            case ThrowKind.LobPass: return "LobPass";
+            case ThrowKind.Dribble: return "Dribble";
+            default: return "ShotRelease";
+        }
+    }
+
+    float ReleaseDelay(ThrowKind kind)
+    {
+        switch (kind)
+        {
+            case ThrowKind.FastPass: return fastPassReleaseDelay;
+            case ThrowKind.LobPass: return lobPassReleaseDelay;
+            case ThrowKind.Dribble: return dribbleReleaseDelay;
+            default: return shotReleaseDelay;
+        }
     }
 
     Goal FindTargetGoal(Vector2 dir)
@@ -343,6 +420,7 @@ public class BallHandler : MonoBehaviour
         }
         return null;
     }
+
     float ComputeVerticalSpeed(Goal goal, Vector2 dir, float speed, float heightAtLine)
     {
         Vector2 from = HoldPoint.position;
@@ -369,8 +447,10 @@ public class BallHandler : MonoBehaviour
         Ball = null;
         chargingShot = false;
         chargingDribble = false;
+        if (!releasing) SetWindUp(false);
         if (shotMeter != null) shotMeter.Hide();
     }
+
     void OnDrawGizmosSelected()
     {
         Gizmos.color = Color.yellow;

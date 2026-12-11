@@ -77,8 +77,16 @@ public class GameManager : MonoBehaviour
 
     void EndPeriod()
     {
-        if (CurrentPeriod < periods) StartCoroutine(HalfTime());
-        else FinishMatch();
+        if (CurrentPeriod < periods)
+        {
+            GameSounds.PlayWhistle();
+            StartCoroutine(HalfTime());
+        }
+        else
+        {
+            GameSounds.PlayFinalWhistle();
+            FinishMatch();
+        }
     }
 
     IEnumerator HalfTime()

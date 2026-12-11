@@ -26,6 +26,11 @@ public class PaddleBlock : MonoBehaviour
     [Range(0f, 1f)] public float aiTryChance = 0.8f;
     public float aiLookAhead = 0.35f;
 
+    [Header("Fake metimas")]
+    [Range(0f, 1f)] public float fakeBiteChance = 0.4f;
+    public float fakeReactRange = 3f;
+
+
     public bool IsBlocking => Time.time < activeUntil;
     public bool Locked => Time.time < lockedUntil;
 
@@ -41,7 +46,16 @@ public class PaddleBlock : MonoBehaviour
     float lockedUntil = -1f;
     int rolledThrow = -1;
     int aiDecidedThrow = -1;
+    void OnEnable() { BallHandler.Faked += OnFaked; }
+    void OnDisable() { BallHandler.Faked -= OnFaked; }
 
+    void OnFaked(BallHandler thrower)
+    {
+        if (handler == null || handler.playerControlled || thrower.team == handler.team) return;
+        if (!CanBlock()) return;
+        if (Vector2.Distance(thrower.transform.position, transform.position) > fakeReactRange) return;
+        if (Random.value <= fakeBiteChance) StartBlock();
+    }
     void Awake()
     {
         handler = GetComponent<BallHandler>();
