@@ -91,6 +91,8 @@ public class CapsizeController : MonoBehaviour
 
         lastPushTime = Time.time;
         target.Capsize(handler.ReachCenter);
+        Fatigue fatigue = GetComponent<Fatigue>();
+        if (fatigue != null) fatigue.Spend(fatigue.pushCost);
 
         Vector2 toTarget = (Vector2)target.transform.position - (Vector2)transform.position;
         handler.PlayPush(Vector2.Dot(toTarget, -(Vector2)transform.right) >= 0f);

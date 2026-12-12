@@ -66,19 +66,25 @@ public class GameSounds : MonoBehaviour
         crowdSource = gameObject.AddComponent<AudioSource>();
         crowdSource.playOnAwake = false;
 
-        ambienceSource = CreateLoop(ambienceClip, ambienceVolume);
-        murmurSource = CreateLoop(crowdMurmurClip, crowdMurmurVolume);
+        ambienceSource = CreateLoop(ambienceClip);
+        murmurSource = CreateLoop(crowdMurmurClip);
+        ApplyLoopVolumes();
     }
 
-    AudioSource CreateLoop(AudioClip clip, float volume)
+    AudioSource CreateLoop(AudioClip clip)
     {
         AudioSource s = gameObject.AddComponent<AudioSource>();
         s.playOnAwake = false;
         s.loop = true;
         s.clip = clip;
-        s.volume = volume;
         if (clip != null) s.Play();
         return s;
+    }
+
+    void ApplyLoopVolumes()
+    {
+        if (ambienceSource != null) ambienceSource.volume = ambienceVolume * GameSettings.EffectsVolume;
+        if (murmurSource != null) murmurSource.volume = crowdMurmurVolume * GameSettings.EffectsVolume;
     }
 
     void OnDestroy()
@@ -94,6 +100,7 @@ public class GameSounds : MonoBehaviour
         Ball.GoalScored += OnGoal;
         Ball.Caught += OnCaught;
         Ball.Landed += OnLanded;
+        GameSettings.Changed += ApplyLoopVolumes;
     }
 
     void OnDisable()
@@ -104,12 +111,13 @@ public class GameSounds : MonoBehaviour
         Ball.GoalScored -= OnGoal;
         Ball.Caught -= OnCaught;
         Ball.Landed -= OnLanded;
+        GameSettings.Changed -= ApplyLoopVolumes;
     }
 
     public static void PlayWhistle()
     {
         if (Instance == null || Instance.whistleClip == null) return;
-        Instance.whistleSource.PlayOneShot(Instance.whistleClip, Instance.whistleVolume);
+        Instance.whistleSource.PlayOneShot(Instance.whistleClip, Instance.whistleVolume * GameSettings.EffectsVolume);
     }
 
     public static void PlayFinalWhistle()
@@ -122,7 +130,7 @@ public class GameSounds : MonoBehaviour
     {
         for (int i = 0; i < finalWhistleCount; i++)
         {
-            whistleSource.PlayOneShot(whistleClip, whistleVolume);
+            whistleSource.PlayOneShot(whistleClip, whistleVolume * GameSettings.EffectsVolume);
             yield return new WaitForSecondsRealtime(finalWhistleGap);
         }
     }
@@ -158,7 +166,7 @@ public class GameSounds : MonoBehaviour
     {
         if (clip == null) return;
         source.pitch = Random.Range(minPitch, maxPitch);
-        source.PlayOneShot(clip, volume);
+        source.PlayOneShot(clip, volume * GameSettings.EffectsVolume);
     }
 
     void PlayCrowd(AudioClip clip, float volume)
@@ -166,6 +174,6 @@ public class GameSounds : MonoBehaviour
         if (clip == null) return;
         crowdSource.Stop();
         crowdSource.pitch = Random.Range(minPitch, maxPitch);
-        crowdSource.PlayOneShot(clip, volume);
+        crowdSource.PlayOneShot(clip, volume * GameSettings.EffectsVolume);
     }
 }

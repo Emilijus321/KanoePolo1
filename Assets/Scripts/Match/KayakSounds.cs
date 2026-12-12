@@ -79,7 +79,7 @@ public class KayakSounds : MonoBehaviour
         AudioClip clip = paddleClips[Random.Range(0, paddleClips.Length)];
         float pitch = (sprint ? sprintPitch : 1f) + Random.Range(-pitchVariation, pitchVariation);
         paddleSource.pitch = pitch;
-        paddleSource.PlayOneShot(clip, (sprint ? sprintPaddleVolume : paddleVolume) * DistanceVolume());
+        paddleSource.PlayOneShot(clip, (sprint ? sprintPaddleVolume : paddleVolume) * DistanceVolume() * GameSettings.EffectsVolume);
     }
 
     void OnCollisionEnter2D(Collision2D collision)
@@ -101,7 +101,7 @@ public class KayakSounds : MonoBehaviour
     {
         if (clip == null) return;
         fxSource.pitch = 1f + Random.Range(-pitchVariation, pitchVariation);
-        fxSource.PlayOneShot(clip, volume * DistanceVolume());
+        fxSource.PlayOneShot(clip, volume * DistanceVolume() * GameSettings.EffectsVolume);
     }
 
     float DistanceVolume()

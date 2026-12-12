@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.EventSystems;
 
 public enum ShotQuality { Perfect, Good, Ok, Poor, Late }
 
@@ -157,7 +158,7 @@ public class BallHandler : MonoBehaviour
         Mouse mouse = Mouse.current;
         if (mouse == null) return;
 
-        if (mouse.leftButton.wasPressedThisFrame && !chargingDribble)
+        if (mouse.leftButton.wasPressedThisFrame && !chargingDribble && !PointerOverUI())
         {
             chargingShot = true;
             chargeStart = Time.time;
@@ -196,6 +197,11 @@ public class BallHandler : MonoBehaviour
             if (mouse.rightButton.wasPressedThisFrame) Pass(false);
             else if (kb.qKey.wasPressedThisFrame) Pass(true);
         }
+    }
+
+    static bool PointerOverUI()
+    {
+        return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
     }
 
     public void Fake()

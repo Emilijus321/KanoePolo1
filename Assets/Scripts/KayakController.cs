@@ -27,6 +27,7 @@ public class KayakController : MonoBehaviour
     public Animator animator;
     public StaminaBar staminaBar;
 
+    public bool IsPaddlingInput => forwardInput != 0f || turnInput != 0f;
     public float Stamina { get; private set; } = 1f;
     public bool IsSprinting { get; private set; }
     public bool IsExhausted { get; private set; }
@@ -37,17 +38,25 @@ public class KayakController : MonoBehaviour
     BallHandler ballHandler;
     CapsizeController capsize;
     Goalkeeper goalkeeper;
+    Fatigue fatigue;
+    RhythmPaddle rhythm;
     float forwardInput;
     float turnInput;
     float lastSprintTime = -10f;
 
     float aiForward;
     float aiTurn;
+    bool aiSprint;
 
     public void SetAIInput(float forward, float turn)
     {
         aiForward = Mathf.Clamp(forward, -1f, 1f);
         aiTurn = Mathf.Clamp(turn, -1f, 1f);
+    }
+
+    public void SetAISprint(bool on)
+    {
+        aiSprint = on;
     }
 
     void Awake()
@@ -58,6 +67,8 @@ public class KayakController : MonoBehaviour
         ballHandler = GetComponent<BallHandler>();
         capsize = GetComponent<CapsizeController>();
         goalkeeper = GetComponent<Goalkeeper>();
+        fatigue = GetComponent<Fatigue>();
+        rhythm = GetComponent<RhythmPaddle>();
         rb.gravityScale = 0f;
         rb.linearDamping = 1.5f;
         rb.angularDamping = 3f;
@@ -82,25 +93,29 @@ public class KayakController : MonoBehaviour
                 animator.SetBool("IsPaddling", false);
                 animator.speed = 1f;
             }
-            if (staminaBar != null) staminaBar.SetValue(Stamina, IsExhausted);
+            UpdateBar();
             return;
         }
+
+        bool holdingBall = ballHandler != null && ballHandler.HasBall && !ballHandler.BallOnDeck;
 
         if (!playerControlled)
         {
             forwardInput = aiForward;
             turnInput = aiTurn;
 
-            if (ballHandler != null && ballHandler.HasBall && !ballHandler.BallOnDeck)
+            if (holdingBall)
             {
                 forwardInput = 0f;
                 turnInput *= turnWhileHolding;
                 if (animator != null) animator.SetBool("IsPaddling", false);
             }
-            else if (ballHandler != null && ballHandler.BallOnDeck && animator != null)
+            else if (animator != null && (rhythm == null || !rhythm.Active))
                 animator.SetBool("IsPaddling", forwardInput != 0f || turnInput != 0f);
 
-            IsSprinting = false;
+            IsSprinting = UpdateSprintState(aiSprint, holdingBall);
+            if (animator != null) animator.speed = IsSprinting ? sprintAnimSpeed : 1f;
+            UpdateBar();
             return;
         }
 
@@ -108,17 +123,13 @@ public class KayakController : MonoBehaviour
         turnInput = (kb.aKey.isPressed ? 1f : 0f) - (kb.dKey.isPressed ? 1f : 0f);
         bool sprintHeld = kb.leftShiftKey.isPressed;
 
-        bool holdingBall = ballHandler != null && ballHandler.HasBall && !ballHandler.BallOnDeck;
         if (holdingBall)
         {
             forwardInput = 0f;
             turnInput *= turnWhileHolding;
         }
 
-        if (IsExhausted && Stamina >= minStaminaToSprint)
-            IsExhausted = false;
-
-        IsSprinting = sprintHeld && forwardInput > 0f && !holdingBall && !IsExhausted && Stamina > 0f;
+        IsSprinting = UpdateSprintState(sprintHeld, holdingBall);
 
         if (animator != null)
         {
@@ -126,8 +137,23 @@ public class KayakController : MonoBehaviour
             animator.speed = IsSprinting ? sprintAnimSpeed : 1f;
         }
 
-        if (staminaBar != null)
-            staminaBar.SetValue(Stamina, IsExhausted);
+        UpdateBar();
+    }
+
+    bool UpdateSprintState(bool wanted, bool holdingBall)
+    {
+        float limit = StaminaLimit();
+        if (Stamina > limit) Stamina = limit;
+
+        if (IsExhausted && limit > 0f && Stamina >= Mathf.Min(minStaminaToSprint, limit))
+            IsExhausted = false;
+
+        return wanted && forwardInput > 0f && !holdingBall && !IsExhausted && Stamina > 0f && limit > 0f;
+    }
+
+    void UpdateBar()
+    {
+        if (staminaBar != null) staminaBar.SetValue(Stamina, StaminaLimit(), IsExhausted);
     }
 
     void FixedUpdate()
@@ -145,6 +171,7 @@ public class KayakController : MonoBehaviour
         else
             force = backForce;
         float massScale = rb.mass / baseMass;
+        if (fatigue != null) force *= fatigue.SpeedFactor;
         rb.AddForce(forward * forwardInput * force * massScale);
 
         rb.MoveRotation(rb.rotation + turnInput * turnSpeed * Time.fixedDeltaTime);
@@ -172,7 +199,12 @@ public class KayakController : MonoBehaviour
         }
         else if (Time.time - lastSprintTime > regenDelay)
         {
-            Stamina = Mathf.Min(1f, Stamina + dt / staminaRegenTime);
+            Stamina = Mathf.Min(StaminaLimit(), Stamina + dt / staminaRegenTime);
         }
+    }
+
+    float StaminaLimit()
+    {
+        return fatigue != null ? fatigue.Main : 1f;
     }
 }

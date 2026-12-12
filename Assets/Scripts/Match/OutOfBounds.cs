@@ -94,6 +94,7 @@ public class OutOfBounds : MonoBehaviour
 
         if (Active || ball == null || ball.InNet || !ball.HasLastTouch) return;
         if (!Playing()) return;
+        if (GoalRestart.Active) return;
 
         Vector2 p = ball.transform.position;
 
@@ -115,8 +116,7 @@ public class OutOfBounds : MonoBehaviour
 
         if (IsInside(p, outMargin)) return;
 
-        if (GoalRestart.Active) StartCoroutine(ReturnBall(p));
-        else StartCoroutine(HandleSetPiece(p, CheckCorner(p)));
+        StartCoroutine(HandleSetPiece(p, CheckCorner(p)));
     }
 
     bool IsInside(Vector2 p, float margin)
@@ -133,23 +133,6 @@ public class OutOfBounds : MonoBehaviour
             if (Mathf.Sign(g.transform.position.x) == Mathf.Sign(p.x))
                 return g.defendingTeam == ball.LastTouchTeam;
         return false;
-    }
-
-    // ---------- Po ivarcio ----------
-
-    IEnumerator ReturnBall(Vector2 exitPoint)
-    {
-        Active = true;
-        if (ball.Owner != null) ball.ThrowIn(exitPoint, 0f);
-        ball.PickupLocked = true;
-
-        yield return new WaitForSeconds(restartDelay);
-
-        float maxX = fieldLength / 2f - insideOffset;
-        float maxY = fieldWidth / 2f - insideOffset;
-        ball.ThrowIn(new Vector2(Mathf.Clamp(exitPoint.x, -maxX, maxX), Mathf.Clamp(exitPoint.y, -maxY, maxY)), 0f);
-        ball.PickupLocked = false;
-        Active = false;
     }
 
     // ---------- Uzribis ir kampinis ----------

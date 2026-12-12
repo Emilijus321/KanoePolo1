@@ -9,7 +9,8 @@ public class GameManager : MonoBehaviour
 
     [Header("Rungtynes")]
     public int periods = 2;
-    public float periodLength = 600f;        
+    public float periodLength = 600f;
+    public bool useSettingsPeriod = true;
     public float startDelay = 2f;        
     public float halfTimeBreak = 3f;        
 
@@ -18,6 +19,8 @@ public class GameManager : MonoBehaviour
     public ScoreManager score;
     public HUDController hud;
     public BallSprint ballSprint;
+    public HalfTimePanel halfTimePanel;
+    [Range(0f, 1f)] public float aiHalfTimeSubBelow = 0.6f;
 
     [Header("Uzrasai (Inspector'iuje galima rasyti su lietuviskomis raidemis)")]
     public string periodStartText = "{0} kelinys";
@@ -33,6 +36,7 @@ public class GameManager : MonoBehaviour
     void Awake()
     {
         Instance = this;
+        if (useSettingsPeriod) periodLength = GameSettings.PeriodMinutes * 60f;
         TimeLeft = periodLength;
     }
 
@@ -92,8 +96,20 @@ public class GameManager : MonoBehaviour
     IEnumerator HalfTime()
     {
         State = MatchState.HalfTime;
-        if (hud != null) hud.ShowMessage(halfTimeText, halfTimeBreak);
-        yield return new WaitForSeconds(halfTimeBreak);
+
+        foreach (Squad s in FindObjectsByType<Squad>())
+        {
+            s.FinishPending();
+            if (s.autoChoose) s.AutoHalfTimeSubs(aiHalfTimeSubBelow);
+        }
+
+        if (halfTimePanel != null)
+            yield return StartCoroutine(halfTimePanel.Run(halfTimeBreak));
+        else
+        {
+            if (hud != null) hud.ShowMessage(halfTimeText, halfTimeBreak);
+            yield return new WaitForSeconds(halfTimeBreak);
+        }
 
         CurrentPeriod++;
 

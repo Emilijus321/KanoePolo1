@@ -23,10 +23,21 @@ public class PlayerAI : MonoBehaviour
     [Header("Spaudimas")]
     public float capsizeTriesPerSecond = 1.2f;
 
+    [Header("Vartininkas")]
+    public float keeperEnterDistance = 1f;
+    public float keeperFaceTolerance = 25f;
+
+    [Header("Sprintas")]
+    public float chaseSprintDistance = 4f;
+    public float pressSprintDistance = 5f;
+    public float moveSprintDistance = 10f;
+    [Range(0f, 1f)] public float moveSprintMinMain = 0.3f;
+
     public BallHandler Handler { get; private set; }
     public bool IsAIControlled => Handler != null && !Handler.playerControlled;
     public bool IsKeeping => keeper != null && keeper.IsGoalkeeping;
     public bool HasPlan => plan != Plan.None;
+    public Fatigue Fatigue => fatigue;
     public float CaughtAt { get; private set; } = -1f;
     public float HoldDelay { get; set; } = -1f;
 
@@ -37,6 +48,7 @@ public class PlayerAI : MonoBehaviour
     CapsizeController capsize;
     Goalkeeper keeper;
     Rigidbody2D rb;
+    Fatigue fatigue;
 
     bool active;
     bool tight;
@@ -56,6 +68,7 @@ public class PlayerAI : MonoBehaviour
     float planValue;
     float planStart;
 
+    bool rushingToGoal;
     bool hasHoldFace;
     Vector2 holdFace;
     float stuckTimer;
@@ -72,6 +85,7 @@ public class PlayerAI : MonoBehaviour
         capsize = GetComponent<CapsizeController>();
         keeper = GetComponent<Goalkeeper>();
         rb = GetComponent<Rigidbody2D>();
+        fatigue = GetComponent<Fatigue>();
     }
 
     // ---------- TeamAI komandos ----------
@@ -105,8 +119,47 @@ public class PlayerAI : MonoBehaviour
     public void Goalkeep(bool on)
     {
         if (keeper == null) return;
-        if (on && !keeper.IsGoalkeeping) keeper.StartGoalkeeping(true);
-        else if (!on && keeper.IsGoalkeeping) keeper.StopGoalkeeping();
+
+        if (!on)
+        {
+            rushingToGoal = false;
+            if (keeper.IsGoalkeeping) keeper.StopGoalkeeping();
+            return;
+        }
+
+        if (keeper.IsGoalkeeping)
+        {
+            rushingToGoal = false;
+            return;
+        }
+
+        Goal own = OwnGoal();
+        if (own == null) return;
+
+        Vector2 g = own.transform.position;
+        float outward = Mathf.Sign(g.x);
+        Vector2 guard = new Vector2(g.x - outward * keeper.distanceFromLine, g.y);
+        Vector2 fieldPoint = new Vector2(g.x - outward * 10f, g.y);
+
+        bool close = Vector2.Distance(Pos, guard) <= keeperEnterDistance;
+        bool facingField = Vector2.Angle(Forward, fieldPoint - Pos) <= keeperFaceTolerance;
+
+        if (close && facingField)
+        {
+            rushingToGoal = false;
+            keeper.StartGoalkeeping(true);
+            return;
+        }
+
+        rushingToGoal = !close;
+        Hold(close ? Pos : guard, fieldPoint);
+    }
+
+    Goal OwnGoal()
+    {
+        foreach (Goal g in Goal.All)
+            if (g.defendingTeam == Handler.team) return g;
+        return null;
     }
 
     public void FaceWhileHolding(Vector2 point) { hasHoldFace = true; holdFace = point; }
@@ -122,12 +175,15 @@ public class PlayerAI : MonoBehaviour
         if (Handler.HasBall && !hadBall) { CaughtAt = Time.time; HoldDelay = -1f; plan = Plan.None; }
         if (!Handler.HasBall) plan = Plan.None;
         hadBall = Handler.HasBall;
+        kayak.SetAISprint(false);
 
         if (!active || !IsAIControlled || PauseMenu.IsPaused) return;
         if (capsize != null && capsize.IsCapsized) return;
         if (keeper != null && keeper.LocksMovement) return;
 
         if (Handler.HasBall && !Handler.BallOnDeck) { ExecutePlan(); hasHoldFace = false; return; }
+
+        kayak.SetAISprint(WantsSprint());
 
         switch (mode)
         {
@@ -137,6 +193,23 @@ public class PlayerAI : MonoBehaviour
             case Mode.Press: DoPress(); break;
             default: kayak.SetAIInput(0f, 0f); break;
         }
+    }
+
+    bool WantsSprint()
+    {
+        switch (mode)
+        {
+            case Mode.Chase:
+                return Vector2.Distance(Pos, target) > chaseSprintDistance;
+            case Mode.Press:
+                return pressTarget != null && Vector2.Distance(Pos, pressTarget.ReachCenter) > pressSprintDistance;
+            case Mode.Move:
+                if (arrived) return false;
+                if (rushingToGoal) return Vector2.Distance(Pos, target) > 3f;
+                if (fatigue != null && fatigue.Main < moveSprintMinMain) return false;
+                return Vector2.Distance(Pos, target) > moveSprintDistance;
+        }
+        return false;
     }
 
     void DoMove()
@@ -206,6 +279,7 @@ public class PlayerAI : MonoBehaviour
 
         kayak.SetAIInput(forward, turn);
     }
+
     float AvoidTurn(Transform ignore)
     {
         Vector2 fwd = Forward;
@@ -234,40 +308,40 @@ public class PlayerAI : MonoBehaviour
         DriveTo(inPosition ? defender : approach, 1f, pushTarget);
     }
 
-        void DoPress()
+    void DoPress()
+    {
+        if (pressTarget == null || !pressTarget.HasBall) { kayak.SetAIInput(0f, 0f); return; }
+        DriveTo(pressTarget.ReachCenter, 1f, pressTarget.transform);
+        if (capsize != null && Random.value < capsizeTriesPerSecond * Time.deltaTime)
+            capsize.TryCapsizeNearest();
+    }
+
+    void ExecutePlan()
+    {
+        if (plan == Plan.None)
         {
-            if (pressTarget == null || !pressTarget.HasBall) { kayak.SetAIInput(0f, 0f); return; }
-            DriveTo(pressTarget.ReachCenter, 1f, pressTarget.transform);
-            if (capsize != null && Random.value < capsizeTriesPerSecond * Time.deltaTime)
-                capsize.TryCapsizeNearest();
+            if (hasHoldFace)
+            {
+                float a = Vector2.SignedAngle(Forward, holdFace - Pos);
+                kayak.SetAIInput(0f, Mathf.Clamp(a / steerAngle, -1f, 1f));
+            }
+            else kayak.SetAIInput(0f, 0f);
+            return;
         }
+        if (plan == Plan.Pass && passTarget == null) { plan = Plan.None; return; }
 
-        void ExecutePlan()
+        Vector2 aimAt = plan == Plan.Pass ? passTarget.ReachCenter : planAim;
+        float angle = Vector2.SignedAngle(Forward, aimAt - Pos);
+        kayak.SetAIInput(0f, Mathf.Clamp(angle / steerAngle, -1f, 1f));
+
+        if (Mathf.Abs(angle) <= faceTolerance)
         {
-            if (plan == Plan.None)
-            {
-                if (hasHoldFace)
-                {
-                    float a = Vector2.SignedAngle(Forward, holdFace - Pos);
-                    kayak.SetAIInput(0f, Mathf.Clamp(a / steerAngle, -1f, 1f));
-                }
-                else kayak.SetAIInput(0f, 0f);
-                return;
-            }
-            if (plan == Plan.Pass && passTarget == null) { plan = Plan.None; return; }
-
-            Vector2 aimAt = plan == Plan.Pass ? passTarget.ReachCenter : planAim;
-            float angle = Vector2.SignedAngle(Forward, aimAt - Pos);
-            kayak.SetAIInput(0f, Mathf.Clamp(angle / steerAngle, -1f, 1f));
-
-            if (Mathf.Abs(angle) <= faceTolerance)
-            {
-                kayak.SetAIInput(0f, 0f);
-                if (plan == Plan.Pass) Handler.Pass(passLob);
-                else if (plan == Plan.Shoot) Handler.Shoot(planValue);
-                else Handler.Dribble(planValue);
-                plan = Plan.None;
-            }
-            else if (Time.time - planStart > 3f) plan = Plan.None;
+            kayak.SetAIInput(0f, 0f);
+            if (plan == Plan.Pass) Handler.Pass(passLob);
+            else if (plan == Plan.Shoot) Handler.Shoot(planValue);
+            else Handler.Dribble(planValue);
+            plan = Plan.None;
         }
+        else if (Time.time - planStart > 3f) plan = Plan.None;
+    }
 }

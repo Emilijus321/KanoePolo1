@@ -56,7 +56,26 @@ public class PlayerSwitcher : MonoBehaviour
     public void Next()
     {
         if (blockWhileHolding && Current != null && Current.HasBall) return;
-        Select((index + 1) % players.Count);
+
+        for (int k = 1; k <= players.Count; k++)
+        {
+            int i = (index + k) % players.Count;
+            if (players[i] != null && players[i].isActiveAndEnabled)
+            {
+                Select(i);
+                return;
+            }
+        }
+    }
+
+    public void Replace(BallHandler outgoing, BallHandler incoming)
+    {
+        int i = players.IndexOf(outgoing);
+        if (i < 0) return;
+
+        players[i] = incoming;
+        SetControlled(incoming, Current == outgoing);
+        if (Current == outgoing) Select(i);
     }
 
     void OnBallCaught(BallHandler handler)

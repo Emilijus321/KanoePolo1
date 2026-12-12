@@ -53,6 +53,11 @@ public class TeamAI : MonoBehaviour
     [Range(0f, 1f)] public float goodChance = 0.35f;
     [Range(0f, 1f)] public float okChance = 0.3f;
 
+    [Header("Pavargimas pagal vaidmeni (1 = normaliai)")]
+    public float centerFatigue = 0.8f;
+    public float lowFatigue = 1.4f;
+    public float wingFatigue = 1f;
+
     [Header("Laisvas kamuolys")]
     public int chasers = 1;
     public float chaseMaxHeight = 0.3f;       
@@ -128,9 +133,20 @@ public class TeamAI : MonoBehaviour
     void BuildSlots()
     {
         slots.Clear();
-        slots.AddRange(players);
+        foreach (PlayerAI p in players)
+            if (p != null && p.isActiveAndEnabled) slots.Add(p);
         SwapIfHuman(AIRole.LowLeft, AIRole.WingLeft);
         SwapIfHuman(AIRole.LowRight, AIRole.WingRight);
+
+        for (int i = 0; i < slots.Count; i++)
+        {
+            Fatigue f = slots[i].Fatigue;
+            if (f == null) continue;
+            AIRole role = (AIRole)Mathf.Min(i, 4);
+            f.RoleFactor = role == AIRole.Center ? centerFatigue
+                         : (role == AIRole.LowLeft || role == AIRole.LowRight) ? lowFatigue
+                         : wingFatigue;
+        }
     }
 
     void SwapIfHuman(AIRole low, AIRole wing)
@@ -428,6 +444,16 @@ public class TeamAI : MonoBehaviour
     void DecideWithBall(PlayerAI p, AIRole role)
     {
         if (p.HasPlan) return;
+
+        if (p.Handler == OutOfBounds.ProtectedTaker)
+        {
+            PlayerAI receiver = BestPassTarget(p, role);
+            if (receiver != null)
+                p.PlanPass(receiver.Handler, OpponentNearLine(p.transform.position, receiver.transform.position, 1.2f));
+            else
+                p.PlanDribble(OutOfBounds.SetPieceFace, 1f);
+            return;
+        }
         if (p.HoldDelay < 0f) p.HoldDelay = Random.Range(holdTime.x, holdTime.y);
 
         Vector2 pos = p.transform.position;
