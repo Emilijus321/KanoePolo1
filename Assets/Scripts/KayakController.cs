@@ -22,6 +22,11 @@ public class KayakController : MonoBehaviour
     public float minStaminaToSprint = 0.25f;
     public float sprintAnimSpeed = 1.6f;
 
+    [Header("Stumimas su sprintu")]
+    public float sprintPushBoost = 2.2f;
+    public float pushStaminaTime = 4f;
+    public float frontContactAngle = 60f;
+
     [Header("Animacija ir rodikliai")]
     public bool playerControlled = true;
     public Animator animator;
@@ -31,6 +36,8 @@ public class KayakController : MonoBehaviour
     public float Stamina { get; private set; } = 1f;
     public bool IsSprinting { get; private set; }
     public bool IsExhausted { get; private set; }
+    public float ForwardInput => forwardInput;
+    public bool IsSprintPushing => IsSprinting && Time.time - lastFrontContact < 0.15f;
 
     Rigidbody2D rb;
     float baseMass;
@@ -43,6 +50,7 @@ public class KayakController : MonoBehaviour
     float forwardInput;
     float turnInput;
     float lastSprintTime = -10f;
+    float lastFrontContact = -10f;
 
     float aiForward;
     float aiTurn;
@@ -171,6 +179,7 @@ public class KayakController : MonoBehaviour
         else
             force = backForce;
         float massScale = rb.mass / baseMass;
+        if (forwardInput > 0f && IsSprintPushing) force *= sprintPushBoost;
         if (fatigue != null) force *= fatigue.SpeedFactor;
         rb.AddForce(forward * forwardInput * force * massScale);
 
@@ -188,7 +197,9 @@ public class KayakController : MonoBehaviour
         if (IsSprinting)
         {
             float distance = rb.linearVelocity.magnitude * dt;
-            Stamina = Mathf.Max(0f, Stamina - distance / sprintDistance);
+            float drain = distance / sprintDistance;
+            if (IsSprintPushing) drain = Mathf.Max(drain, dt / pushStaminaTime);
+            Stamina = Mathf.Max(0f, Stamina - drain);
             lastSprintTime = Time.time;
 
             if (Stamina <= 0f)
@@ -200,6 +211,22 @@ public class KayakController : MonoBehaviour
         else if (Time.time - lastSprintTime > regenDelay)
         {
             Stamina = Mathf.Min(StaminaLimit(), Stamina + dt / staminaRegenTime);
+        }
+    }
+
+    void OnCollisionStay2D(Collision2D collision)
+    {
+        if (collision.collider.GetComponentInParent<KayakController>() == null) return;
+
+        Vector2 forward = -transform.up;
+        for (int i = 0; i < collision.contactCount; i++)
+        {
+            Vector2 dir = (collision.GetContact(i).point - rb.position).normalized;
+            if (Vector2.Angle(forward, dir) <= frontContactAngle)
+            {
+                lastFrontContact = Time.time;
+                return;
+            }
         }
     }
 

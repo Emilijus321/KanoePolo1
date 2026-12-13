@@ -115,6 +115,11 @@ public class PlayerAI : MonoBehaviour
     public void Chase(Vector2 ballPosition) { mode = Mode.Chase; target = ballPosition; arrived = false; }
     public void Push(Transform defender, Vector2 approachOffset) { mode = Mode.Push; pushTarget = defender; pushOffset = approachOffset; arrived = false; }
     public void Press(BallHandler carrier) { mode = Mode.Press; pressTarget = carrier; arrived = false; }
+    public void BackOff()
+    {
+        backOffUntil = Time.time + backOffTime;
+        backOffTurn = Random.value < 0.5f ? -1f : 1f;
+    }
 
     public void Goalkeep(bool on)
     {

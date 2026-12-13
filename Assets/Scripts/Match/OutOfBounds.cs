@@ -23,7 +23,6 @@ public class OutOfBounds : MonoBehaviour
 
     [Header("Uzribis")]
     public float outMargin = 0.2f;
-    public float insideOffset = 0.6f;
     public float restartDelay = 1f;
     public bool heldBallCanGoOut = true;
     public float throwInGrace = 3f;
@@ -137,7 +136,7 @@ public class OutOfBounds : MonoBehaviour
 
     // ---------- Uzribis ir kampinis ----------
 
-    IEnumerator HandleSetPiece(Vector2 exitPoint, bool corner)
+    IEnumerator HandleSetPiece(Vector2 exitPoint, bool corner, bool foul = false, TeamSide awardedTeam = TeamSide.A, string foulText = null)
     {
         Active = true;
         SetPieceActive = true;
@@ -146,9 +145,10 @@ public class OutOfBounds : MonoBehaviour
         helperUsed = false;
         ReleaseTaker();
 
-        TeamSide lastTouch = ball.LastTouchTeam;
+        TeamSide lastTouch = foul ? Other(awardedTeam) : ball.LastTouchTeam;
         SetPieceTeam = Other(lastTouch);
-        ChooseSpot(exitPoint, corner);
+        if (foul) ChooseFoulSpot(exitPoint, awardedTeam);
+        else ChooseSpot(exitPoint, corner);
 
         if (ball.Owner != null) ball.ThrowIn(exitPoint, 0f);
 
@@ -156,7 +156,7 @@ public class OutOfBounds : MonoBehaviour
         ball.AllowedTeam = SetPieceTeam;
 
         GameSounds.PlayWhistle();
-        if (hud != null) hud.ShowMessage(corner ? cornerText : outText, 1.5f);
+        if (hud != null) hud.ShowMessage(foul ? foulText : (corner ? cornerText : outText), 1.5f);
 
         if (!corner)
         {
@@ -245,6 +245,27 @@ public class OutOfBounds : MonoBehaviour
             SetPieceSpot = new Vector2(Mathf.Clamp(exitPoint.x, -halfL, halfL), sy * halfW);
             SetPieceFace = SetPieceSpot + new Vector2(0f, -sy * faceDistance);
         }
+    }
+    public void AwardFreeThrow(TeamSide team, Vector2 spot, string text)
+    {
+        StopAllCoroutines();
+        ReleaseTaker();
+        EndSetPiece();
+        throwInTaker = null;
+        graceUntil = -1f;
+        StartCoroutine(HandleSetPiece(spot, false, true, team, text));
+    }
+
+    void ChooseFoulSpot(Vector2 spot, TeamSide team)
+    {
+        float halfL = fieldLength / 2f - spotInside;
+        float halfW = fieldWidth / 2f - spotInside;
+        SetPieceSpot = new Vector2(Mathf.Clamp(spot.x, -halfL, halfL), Mathf.Clamp(spot.y, -halfW, halfW));
+
+        float dir = 1f;
+        foreach (Goal g in Goal.All)
+            if (g.defendingTeam != team) dir = Mathf.Sign(g.transform.position.x);
+        SetPieceFace = SetPieceSpot + new Vector2(dir * faceDistance, 0f);
     }
 
     void EndSetPiece()

@@ -93,6 +93,7 @@ public class BallHandler : MonoBehaviour
     public Vector2 deckOffset = new Vector2(0f, -0.4f);
     public Vector3 DeckPosition => transform.TransformPoint(deckOffset);
     public bool BallOnDeck => HasBall && Ball.OnDeck;
+    public bool IsWindingUp => windUp;
 
     void OnEnable() { All.Add(this); }
     void OnDisable() { All.Remove(this); }

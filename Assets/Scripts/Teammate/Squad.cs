@@ -262,7 +262,7 @@ public class Squad : MonoBehaviour
     public void SwapNow(SquadMember fieldMember, SquadMember benchMember)
     {
         int index = bench.IndexOf(benchMember);
-        if (index < 0 || fieldMember == null || fieldMember.OnBench) return;
+        if (index < 0 || benchMember == null || fieldMember == null || fieldMember.OnBench) return;
 
         Vector2 pos = fieldMember.transform.position;
         float angle = fieldMember.transform.eulerAngles.z;
@@ -298,7 +298,30 @@ public class Squad : MonoBehaviour
             SwapNow(m, best);
         }
     }
+    public bool ReplaceSentOff(SquadMember sentOff)
+    {
+        Goal goal = OwnGoal();
+        if (goal == null) return false;
 
+        int index = -1;
+        float bestMain = -1f;
+        for (int i = 0; i < bench.Count; i++)
+        {
+            if (bench[i] == null || !bench[i].OnBench || Reserved(i)) continue;
+            float main = bench[i].Fatigue != null ? bench[i].Fatigue.Main : 1f;
+            if (main > bestMain) { bestMain = main; index = i; }
+        }
+        if (index < 0) return false;
+
+        SquadMember incoming = bench[index];
+        Vector2 toField = new Vector2(-Mathf.Sign(goal.transform.position.x), 0f);
+        incoming.SetBenched(false);
+        incoming.PlaceAt(BenchSpot(goal, index) + toField * enterForward, BenchAngle(goal));
+        bench[index] = null;
+
+        ReplaceInLists(sentOff, incoming);
+        return true;
+    }
     // ---------- Sarasai ----------
 
     void ReplaceInLists(SquadMember outgoing, SquadMember incoming)

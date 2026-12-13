@@ -129,7 +129,17 @@ public class GameManager : MonoBehaviour
         if (hud != null) hud.ShowMessage(result, 0f);
         Time.timeScale = 0f;                 
     }
-
+    public void ForfeitMatch(string reason)
+    {
+        if (State == MatchState.Finished) return;
+        StopAllCoroutines();
+        GameSounds.PlayFinalWhistle();
+        State = MatchState.Finished;
+        string result = reason;
+        if (score != null) result += "\n" + score.ScoreLine();
+        if (hud != null) hud.ShowMessage(result, 0f);
+        Time.timeScale = 0f;
+    }
     void OnGoalScored(Goal goal)
     {
         if (State != MatchState.Playing) return;  
