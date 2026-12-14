@@ -2,11 +2,12 @@ using UnityEngine;
 public class RulesManager : MonoBehaviour
 {
     public float shotClockLength = 60f;
-    public bool resetOnFrameHit = true;   
+    public bool resetOnFrameHit = true;
+    public bool resetOnShot = true;
 
     public Ball ball;
     public HUDController hud;
-    public string shotClockViolationText = "Atakos laikas baigesi!";
+    public string shotClockViolationText = "Shot clock violation!";
 
     public float ShotClock { get; private set; }
     public bool HasPossession { get; private set; }
@@ -15,6 +16,7 @@ public class RulesManager : MonoBehaviour
     void Awake()
     {
         ShotClock = shotClockLength;
+        if (ball == null) ball = FindFirstObjectByType<Ball>();
     }
 
     void OnEnable()
@@ -23,6 +25,7 @@ public class RulesManager : MonoBehaviour
         Ball.GoalScored += OnGoalScored;
         Ball.FrameHit += OnFrameHit;
         Ball.BallReset += OnBallReset;
+        Ball.Thrown += OnThrown;
     }
 
     void OnDisable()
@@ -31,6 +34,7 @@ public class RulesManager : MonoBehaviour
         Ball.GoalScored -= OnGoalScored;
         Ball.FrameHit -= OnFrameHit;
         Ball.BallReset -= OnBallReset;
+        Ball.Thrown -= OnThrown;
     }
 
     void Update()
@@ -39,9 +43,11 @@ public class RulesManager : MonoBehaviour
         bool clockRunning = GameManager.Instance == null || GameManager.Instance.ClockRunning;
         if (!clockRunning || !HasPossession) return;
 
-        ShotClock -= Time.deltaTime;
+        ShotClock -= Time.deltaTime * GameSettings.ClockSpeed;
         if (ShotClock <= 0f) ShotClockViolation();
     }
+
+    // ---------- Ivykiai ----------
     void OnBallCaught(BallHandler handler)
     {
         if (!HasPossession || handler.team != PossessionTeam)
@@ -51,6 +57,12 @@ public class RulesManager : MonoBehaviour
             ShotClock = shotClockLength;
         }
     }
+
+    void OnThrown(BallHandler thrower)
+    {
+        if (resetOnShot && ball != null && ball.Kind == ThrowKind.Shot) ShotClock = shotClockLength;
+    }
+
     public void StartPossession(TeamSide t)
     {
         HasPossession = true;
@@ -72,6 +84,7 @@ public class RulesManager : MonoBehaviour
         ShotClock = shotClockLength;
     }
 
+    // ---------- Pazeidimas ----------
     void ShotClockViolation()
     {
         TeamSide other = PossessionTeam == TeamSide.A ? TeamSide.B : TeamSide.A;

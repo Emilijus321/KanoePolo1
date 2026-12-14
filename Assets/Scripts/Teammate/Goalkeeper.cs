@@ -36,6 +36,8 @@ public class Goalkeeper : MonoBehaviour
     public float closeDistance = 3f;
     public float farDistance = 12f;
     [Range(0f, 1f)] public float minSaveChance = 0.2f;
+    public float saveMultiplier = 1f;
+    [Range(0f, 1f)] public float maxSaveChance = 0.95f;
     public Vector2 perfectSave = new Vector2(0.20f, 0.50f);
     public Vector2 goodSave = new Vector2(0.35f, 0.65f);
     public Vector2 okSave = new Vector2(0.50f, 0.80f);
@@ -165,7 +167,7 @@ public class Goalkeeper : MonoBehaviour
             case ShotQuality.Late: range = lateSave; break;
             default: range = poorSave; break;
         }
-        return Mathf.Max(minSaveChance, Mathf.Lerp(range.x, range.y, k));
+        return Mathf.Min(maxSaveChance, Mathf.Max(minSaveChance, Mathf.Lerp(range.x, range.y, k)) * saveMultiplier);
     }
     public bool TryBlock(Ball ball, Vector2 from, Vector2 to, float height)
     {

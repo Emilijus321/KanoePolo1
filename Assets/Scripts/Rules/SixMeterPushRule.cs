@@ -15,7 +15,7 @@ public class SixMeterPushRule : MonoBehaviour
     public float zone = 6f;
     [Range(-1f, 1f)] public float minAlign = 0.5f;
     public int priority = 2;
-    public string text = "Stumimas uz 6 m!";
+    public string text = "Pushing beyond 6 m!";
     public bool debugLog = false;
 
     class PushTimer

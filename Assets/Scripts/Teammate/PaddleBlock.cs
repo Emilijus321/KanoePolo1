@@ -12,7 +12,13 @@ public class PaddleBlock : MonoBehaviour
     public float missPenalty = 0.6f;
     public float dropSpeed = 2f;
 
+    [Header("Atmusimas prie saves")]
+    [Range(0f, 1f)] public float keepChance = 0.6f;
+    public float keepDistance = 1.2f;
+    public float keepTravelTime = 0.8f;
+
     [Header("Tikimybes")]
+    public float chanceMultiplier = 1f;
     [Range(0f, 1f)] public float fastPassChance = 0.4f;
     [Range(0f, 1f)] public float lobPassChance = 0.05f;
     [Range(0f, 1f)] public float dribbleChance = 0.75f;
@@ -30,7 +36,6 @@ public class PaddleBlock : MonoBehaviour
     [Range(0f, 1f)] public float fakeBiteChance = 0.4f;
     public float fakeReactRange = 3f;
 
-
     public bool IsBlocking => Time.time < activeUntil;
     public bool Locked => Time.time < lockedUntil;
 
@@ -46,6 +51,7 @@ public class PaddleBlock : MonoBehaviour
     float lockedUntil = -1f;
     int rolledThrow = -1;
     int aiDecidedThrow = -1;
+
     void OnEnable() { BallHandler.Faked += OnFaked; }
     void OnDisable() { BallHandler.Faked -= OnFaked; }
 
@@ -56,6 +62,7 @@ public class PaddleBlock : MonoBehaviour
         if (Vector2.Distance(thrower.transform.position, transform.position) > fakeReactRange) return;
         if (Random.value <= fakeBiteChance) StartBlock();
     }
+
     void Awake()
     {
         handler = GetComponent<BallHandler>();
@@ -98,11 +105,20 @@ public class PaddleBlock : MonoBehaviour
         rolledThrow = ball.ThrowId;
         if (Random.value > BlockChance()) return;
 
-        Vector2 dir = Random.insideUnitCircle.normalized;
-        ball.Deflect(ball.transform.position, dir * dropSpeed, 0.5f, handler);
+        Vector2 ballPos = ball.transform.position;
+        Vector2 velocity;
+        if (Random.value <= keepChance)
+        {
+            Vector2 spot = (Vector2)transform.position - (Vector2)transform.up * keepDistance;
+            velocity = (spot - ballPos) / Mathf.Max(0.1f, keepTravelTime);
+        }
+        else velocity = Random.insideUnitCircle.normalized * dropSpeed;
+
+        ball.Deflect(ballPos, velocity, 0.5f, handler);
         lockedUntil = activeUntil;
     }
 
+    // ---------- Pagalbiniai ----------
     bool CanBlock()
     {
         if (ball == null || PauseMenu.IsPaused || Locked) return false;
@@ -148,6 +164,11 @@ public class PaddleBlock : MonoBehaviour
     }
 
     float BlockChance()
+    {
+        return Mathf.Clamp01(BaseBlockChance() * chanceMultiplier);
+    }
+
+    float BaseBlockChance()
     {
         switch (ball.Kind)
         {

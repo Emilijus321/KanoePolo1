@@ -1,19 +1,19 @@
 using System.Collections;
-using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+
 public class BallSprint : MonoBehaviour
 {
     [Header("Dalyviai")]
-    public RhythmPaddle sprinterA;       
-    public RhythmPaddle sprinterB;       
-    public Ball ball;                  
-    public HUDController hud;           
-    public PlayerSwitcher switcher;     
-    public TeamLineup[] lineups;        
+    public RhythmPaddle sprinterA;
+    public RhythmPaddle sprinterB;
+    public Ball ball;
+    public HUDController hud;
+    public PlayerSwitcher switcher;
+    public TeamLineup[] lineups;
 
     [Header("Startas")]
-    public Vector2 readyTime = new Vector2(1.5f, 3.5f);   
+    public Vector2 readyTime = new Vector2(1.5f, 3.5f);
     public float falseStartPenalty = 1f;
     public float throwInHeight = 2.5f;
     public float throwInSpread = 1f;
@@ -32,12 +32,12 @@ public class BallSprint : MonoBehaviour
     public float duelBarWidth = 600f;
 
     [Header("Uzrasai")]
-    public string readyText = "Pasiruo\u0161ti...";
-    public string falseStartText = "Falstartas!";
-    public string goText = "PIRMYN!";
-    public string duelText = "Kova d\u0117l kamuolio!";
-    public string wonText = "Kamuolys j\u016bs\u0173!";
-    public string lostText = "Kamuol\u012f pa\u0117m\u0117 var\u017eovai";
+    public string readyText = "Get ready...";
+    public string falseStartText = "False start!";
+    public string goText = "GO!";
+    public string duelText = "Fight for the ball!";
+    public string wonText = "Your ball!";
+    public string lostText = "Opponents won the ball";
 
     public bool Running { get; private set; }
 
@@ -58,17 +58,22 @@ public class BallSprint : MonoBehaviour
         if (sprinterA == null || sprinterB == null || ball == null) yield break;
         Running = true;
 
-        BallHandler a = sprinterA.GetComponent<BallHandler>();
-        BallHandler b = sprinterB.GetComponent<BallHandler>();
-
         foreach (TeamLineup l in lineups) if (l != null) l.Lineup();
+
+        RhythmPaddle paddleA = ResolveSprinter(sprinterA);
+        RhythmPaddle paddleB = ResolveSprinter(sprinterB);
+        if (paddleA == null || paddleB == null) { Running = false; yield break; }
+
+        BallHandler a = paddleA.GetComponent<BallHandler>();
+        BallHandler b = paddleB.GetComponent<BallHandler>();
+
         int aIndex = switcher != null ? switcher.players.IndexOf(a) : -1;
         if (switcher != null)
         {
             if (aIndex >= 0) switcher.Select(aIndex);
             switcher.Locked = true;
         }
-        SetHuman(a, false);           
+        SetHuman(a, false);
         ball.ResetToCenter();
         ball.PickupLocked = true;
 
@@ -89,8 +94,8 @@ public class BallSprint : MonoBehaviour
         GameSounds.PlayWhistle();
         Vector2 spot = new Vector2(0f, Random.Range(-throwInSpread, throwInSpread));
         ball.ThrowIn(spot, throwInHeight);
-        sprinterA.Begin(ball.transform, false, falseStart ? falseStartPenalty : 0f);
-        sprinterB.Begin(ball.transform, true, 0f);
+        paddleA.Begin(ball.transform, false, falseStart ? falseStartPenalty : 0f);
+        paddleB.Begin(ball.transform, true, 0f);
 
         BallHandler first = null;
         while (first == null)
@@ -100,8 +105,8 @@ public class BallSprint : MonoBehaviour
             yield return null;
         }
 
-        sprinterA.End();
-        sprinterB.End();
+        paddleA.End();
+        paddleB.End();
 
         BallHandler other = first == a ? b : a;
         BallHandler winner = first;
@@ -126,6 +131,52 @@ public class BallSprint : MonoBehaviour
         Running = false;
     }
 
+    // ---------- Plaukiko parinkimas ----------
+    RhythmPaddle ResolveSprinter(RhythmPaddle preferred)
+    {
+        BallHandler h = preferred.GetComponent<BallHandler>();
+        if (Available(h)) return preferred;
+
+        TeamSide team = h != null ? h.team : TeamSide.A;
+        BallHandler best = null;
+        float bestDist = float.MaxValue;
+
+        foreach (BallHandler c in BallHandler.All)
+        {
+            if (c == null || c.team != team || !Available(c) || IsKeeper(c)) continue;
+            float d = ((Vector2)c.transform.position).sqrMagnitude;
+            if (d < bestDist) { bestDist = d; best = c; }
+        }
+
+        if (best == null) return null;
+
+        RhythmPaddle paddle = best.GetComponent<RhythmPaddle>();
+        if (paddle == null)
+        {
+            paddle = best.gameObject.AddComponent<RhythmPaddle>();
+            JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(preferred), paddle);
+        }
+        return paddle;
+    }
+
+    static bool Available(BallHandler h)
+    {
+        if (h == null || !h.isActiveAndEnabled) return false;
+        SquadMember m = h.GetComponent<SquadMember>();
+        return m == null || (!m.OnBench && !m.IsLeaving);
+    }
+
+    bool IsKeeper(BallHandler h)
+    {
+        Goalkeeper gk = h.GetComponent<Goalkeeper>();
+        if (gk != null && gk.IsGoalkeeping) return true;
+
+        foreach (TeamLineup l in lineups)
+            if (l != null && l.team == h.team && l.goalkeeper == h.transform) return true;
+        return false;
+    }
+
+    // ---------- Kova del kamuolio ----------
     IEnumerator Duel()
     {
         Message(duelText, duelTimeout);
@@ -134,7 +185,7 @@ public class BallSprint : MonoBehaviour
             duelGreenZone.sizeDelta = new Vector2(greenZone * duelBarWidth, duelGreenZone.sizeDelta.y);
 
         float start = Time.time;
-        float playerScore = 1f; 
+        float playerScore = 1f;
         while (Time.time - start < duelTimeout)
         {
             float p = Mathf.PingPong((Time.time - start) * duelMarkerSpeed, 1f);
@@ -156,6 +207,7 @@ public class BallSprint : MonoBehaviour
         if (duelPanel != null) duelPanel.SetActive(false);
     }
 
+    // ---------- Pagalbiniai ----------
     bool Arrived(BallHandler h)
     {
         return ball.Height <= h.reachHeight &&

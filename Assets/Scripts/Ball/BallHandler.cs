@@ -81,7 +81,6 @@ public class BallHandler : MonoBehaviour
     bool chargingDribble;
     bool releasing;
     float chargeStart;
-    float holdStartTime;
     readonly HashSet<string> animParams = new HashSet<string>();
     bool windUp;
 
@@ -446,7 +445,6 @@ public class BallHandler : MonoBehaviour
         Ball = ball;
         chargingShot = false;
         chargingDribble = false;
-        holdStartTime = Time.time;
     }
 
     public void OnBallLost()

@@ -141,7 +141,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b><color=#FF8A00>W / S</color></b><pos=42%>Irkluoti pirmyn / atgal\n<b><color=#FF8A00>A / D</color></b><pos=42%>Sukti baidar\u0119\n<b><color=#FF8A00>Left Shift</color></b><pos=42%>Sprintas\n<b><color=#FF8A00>Kairys pel\u0117s mygt.</color></b><pos=42%>Metimas \u012F vartus (laikyti ir atleisti)\n<b><color=#FF8A00>E</color></b><pos=42%>Kamuolio varymas (laikyti ir atleisti)\n<b><color=#FF8A00>De\u0161inys pel\u0117s mygt.</color></b><pos=42%>Greitas perdavimas\n<b><color=#FF8A00>Q</color></b><pos=42%>Auk\u0161tas perdavimas\n<b><color=#FF8A00>F</color></b><pos=42%>Apversti kamuol\u012F laikant\u012F var\u017Eov\u0105\n<b><color=#FF8A00>G</color></b><pos=42%>Stoti \u012F vartus / i\u0161eiti i\u0161 j\u0173\n<b><color=#FF8A00>Esc</color></b><pos=42%>Pauz\u0117"
+  m_text: "<b><color=#FF8A00>W / S</color></b><pos=40%>Paddle forward / back\n<b><color=#FF8A00>A / D</color></b><pos=40%>Turn the kayak\n<b><color=#FF8A00>Left Shift</color></b><pos=40%>Sprint (push harder when in contact)\n<b><color=#FF8A00>Left mouse</color></b><pos=40%>Shoot: hold and release (quick click = fake)\n<b><color=#FF8A00>Right mouse</color></b><pos=40%>Fast pass\n<b><color=#FF8A00>Q</color></b><pos=40%>Lob pass\n<b><color=#FF8A00>E</color></b><pos=40%>Dribble: hold and release\n<b><color=#FF8A00>Space</color></b><pos=40%>Block a pass or shot with the paddle\n<b><color=#FF8A00>F</color></b><pos=40%>Capsize the ball carrier\n<b><color=#FF8A00>G</color></b><pos=40%>Enter / leave the goal\n<b><color=#FF8A00>Tab</color></b><pos=40%>Switch player\n<b><color=#FF8A00>A + D</color></b><pos=40%>Start sprint: alternate in rhythm\n<b><color=#FF8A00>Space</color></b><pos=40%>Ball duel: press in the green zone\n<b><color=#FF8A00>1 / 2 / 3</color></b><pos=40%>Choose a substitute\n<b><color=#FF8A00>Enter</color></b><pos=40%>Skip half-time\n<b><color=#FF8A00>Esc</color></b><pos=40%>Pause"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -171,9 +171,9 @@ MonoBehaviour:
   m_fontSize: 32
   m_fontSizeBase: 32
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 14
+  m_fontSizeMax: 32
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
@@ -278,7 +278,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Valdymas
+  m_text: "Controls"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -611,7 +611,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Atgal
+  m_text: "Back"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}

@@ -1,8 +1,11 @@
 using UnityEngine;
+public enum DifficultyLevel { Easy, Normal, Hard }
 
 public static class GameSettings
 {
     public static readonly int[] PeriodOptions = { 2, 5, 10 };
+    public const int DisplayPeriodMinutes = 10;
+    public static float ClockSpeed => (float)DisplayPeriodMinutes / Mathf.Max(1, PeriodMinutes);
 
     const string MasterKey = "Settings.Master";
     const string MusicKey = "Settings.Music";
@@ -11,6 +14,7 @@ public static class GameSettings
     const string WidthKey = "Settings.Width";
     const string HeightKey = "Settings.Height";
     const string FullscreenKey = "Settings.Fullscreen";
+    const string DifficultyKey = "Settings.Difficulty";
 
     public static float MasterVolume { get; private set; } = 1f;
     public static float MusicVolume { get; private set; } = 0.7f;
@@ -19,6 +23,7 @@ public static class GameSettings
     public static int ResolutionWidth { get; private set; }
     public static int ResolutionHeight { get; private set; }
     public static bool Fullscreen { get; private set; } = true;
+    public static DifficultyLevel Difficulty { get; private set; } = DifficultyLevel.Normal;
 
     public static event System.Action Changed;
 
@@ -36,6 +41,7 @@ public static class GameSettings
         EffectsVolume = PlayerPrefs.GetFloat(EffectsKey, 1f);
         PeriodMinutes = PlayerPrefs.GetInt(PeriodKey, 10);
         if (System.Array.IndexOf(PeriodOptions, PeriodMinutes) < 0) PeriodMinutes = 10;
+        Difficulty = (DifficultyLevel)Mathf.Clamp(PlayerPrefs.GetInt(DifficultyKey, 1), 0, 2);
         ResolutionWidth = PlayerPrefs.GetInt(WidthKey, Screen.width);
         ResolutionHeight = PlayerPrefs.GetInt(HeightKey, Screen.height);
         Fullscreen = PlayerPrefs.GetInt(FullscreenKey, Screen.fullScreen ? 1 : 0) == 1;
@@ -68,6 +74,12 @@ public static class GameSettings
     {
         PeriodMinutes = minutes;
         PlayerPrefs.SetInt(PeriodKey, PeriodMinutes);
+        Save();
+    }
+    public static void SetDifficulty(DifficultyLevel level)
+    {
+        Difficulty = level;
+        PlayerPrefs.SetInt(DifficultyKey, (int)level);
         Save();
     }
 

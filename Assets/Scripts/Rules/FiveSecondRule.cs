@@ -9,12 +9,10 @@ public class FiveSecondRule : MonoBehaviour
     // ---------- Taisykle ----------
     [Header("Taisykle")]
     public float maxHoldTime = 5f;
-    public string violationText = "5 SEKUNDES!\nKamuolys priesininkams";
+    public string violationText = "5 SECONDS!\nBall to the opponents";
 
     BallHandler holder;
     float holdSince;
-
-    public float HoldTime => holder != null ? Time.time - holdSince : 0f;
 
     void Awake()
     {

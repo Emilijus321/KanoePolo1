@@ -27,10 +27,10 @@ public class OutOfBounds : MonoBehaviour
     public bool heldBallCanGoOut = true;
     public float throwInGrace = 3f;
     public float clearInside = 1f;
-    public string outText = "UZRIBIS!";
+    public string outText = "OUT!";
 
     [Header("Kampinis")]
-    public string cornerText = "KAMPINIS!";
+    public string cornerText = "CORNER!";
     public float helpMargin = 1.5f;
 
     [Header("Metikas")]

@@ -60,7 +60,13 @@ public class TeamAI : MonoBehaviour
 
     [Header("Laisvas kamuolys")]
     public int chasers = 1;
-    public float chaseMaxHeight = 0.3f;       
+    public float chaseMaxHeight = 0.3f;
+    public float chaseLead = 0.35f;
+
+    [Header("Shot clock")]
+    public float urgentShotClock = 10f;
+    public float urgentShootDistance = 12f;
+    public float urgentShootSide = 8f;
 
     public bool Attacking { get; private set; }
 
@@ -72,12 +78,16 @@ public class TeamAI : MonoBehaviour
     readonly List<PlayerAI> slots = new List<PlayerAI>();   
     PlayerAI cutter;
     float cutStart;
+    Rigidbody2D ballRb;
+    RulesManager rules;
 
     void Awake()
     {
         if (ball == null) ball = FindFirstObjectByType<Ball>();
         if (ballSprint == null) ballSprint = FindFirstObjectByType<BallSprint>();
         if (goalRestart == null) goalRestart = FindFirstObjectByType<GoalRestart>();
+        if (ball != null) ballRb = ball.GetComponent<Rigidbody2D>();
+        rules = FindFirstObjectByType<RulesManager>();
     }
 
     void Update()
@@ -86,6 +96,7 @@ public class TeamAI : MonoBehaviour
 
         bool canAct = GameManager.Instance == null || GameManager.Instance.State == MatchState.Playing;
         if (ballSprint != null && ballSprint.Running) canAct = false;
+        if (PenaltyShotRule.Active) canAct = false;
         foreach (PlayerAI p in players) if (p != null) p.SetActive(canAct);
         if (!canAct || !FindGoals()) { cutter = null; return; }
 
@@ -106,7 +117,9 @@ public class TeamAI : MonoBehaviour
 
         chaseList.Clear();
         bool mayChase = !ball.PickupLocked && (!ball.RestrictPickup || ball.AllowedTeam == team);
-        if (owner == null && !ball.InNet && mayChase && ball.Height <= chaseMaxHeight) FindChasers(ballPos);
+        bool loose = ball.Kind == ThrowKind.None;
+        if (owner == null && !ball.InNet && mayChase && (loose || ball.Height <= chaseMaxHeight)) FindChasers(ballPos);
+        Vector2 chasePos = ballRb != null ? ballPos + ballRb.linearVelocity * chaseLead : ballPos;
 
         PlayerAI presser = null;
         if (owner != null && owner.team != team &&
@@ -121,7 +134,7 @@ public class TeamAI : MonoBehaviour
             AIRole role = (AIRole)Mathf.Min(i, 4);
 
             if (p.Handler.HasBall) { DecideWithBall(p, role); continue; }
-            if (chaseList.Contains(p)) { p.Chase(ballPos); continue; }
+            if (chaseList.Contains(p)) { p.Chase(chasePos); continue; }
             if (p == presser) { p.Press(owner); continue; }
 
             if (Attacking) AttackRole(p, role, ballPos);
@@ -460,8 +473,15 @@ public class TeamAI : MonoBehaviour
         Vector2 goalPos = attackGoal.transform.position;
         float dist = Vector2.Distance(pos, goalPos);
         float sideDist = Mathf.Abs(pos.y - goalPos.y);
+        bool urgent = rules != null && rules.HasPossession && rules.PossessionTeam == team && rules.ShotClock <= urgentShotClock;
 
-        if (role == AIRole.Center && cutter != null && cutter != p && Time.time - p.CaughtAt < maxCenterHold)
+        if (urgent && dist <= urgentShootDistance && sideDist <= urgentShootSide)
+        {
+            p.PlanShoot(goalPos, RandomShotMeter());
+            return;
+        }
+
+        if (!urgent && role == AIRole.Center && cutter != null && cutter != p && Time.time - p.CaughtAt < maxCenterHold)
         {
             p.FaceWhileHolding(cutter.transform.position);
             float cutterDist = Vector2.Distance(cutter.transform.position, goalPos);
@@ -471,7 +491,7 @@ public class TeamAI : MonoBehaviour
             return;
         }
 
-        if (Time.time < p.CaughtAt + p.HoldDelay) return;    
+        if (!urgent && Time.time < p.CaughtAt + p.HoldDelay) return;
 
         bool wing = role == AIRole.WingLeft || role == AIRole.WingRight;
         bool canShoot =

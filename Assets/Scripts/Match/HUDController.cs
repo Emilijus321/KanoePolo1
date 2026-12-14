@@ -9,17 +9,17 @@ public class HUDController : MonoBehaviour
     public RulesManager rules;
 
     [Header("Rezultatu juosta")]
-    public TMP_Text clockText;         
-    public TMP_Text periodText;         
-    public Image teamAColorImage;      
+    public TMP_Text clockText;
+    public TMP_Text periodText;
+    public Image teamAColorImage;
     public TMP_Text teamAText;
-    public TMP_Text scoreText;         
+    public TMP_Text scoreText;
     public TMP_Text teamBText;
     public Image teamBColorImage;
 
     [Header("Atakos laikas")]
-    public TMP_Text shotClockText;      
-    public Image shotClockBox;         
+    public TMP_Text shotClockText;
+    public Image shotClockBox;
 
     [Header("Pranesimai")]
     public TMP_Text messageText;
@@ -33,10 +33,18 @@ public class HUDController : MonoBehaviour
     public Color shotBoxLowColor = new Color(0.85f, 0.15f, 0.15f, 0.95f);
 
     float messageHideAt = -1f;
+    Sprite boxSpriteA;
+    Sprite boxSpriteB;
+    string shownA;
+    string shownB;
+    bool flagA;
+    bool flagB;
 
     void Awake()
     {
         if (messageText != null) messageText.enabled = false;
+        if (teamAColorImage != null) boxSpriteA = teamAColorImage.sprite;
+        if (teamBColorImage != null) boxSpriteB = teamBColorImage.sprite;
     }
 
     void Update()
@@ -44,7 +52,7 @@ public class HUDController : MonoBehaviour
         if (game != null)
         {
             if (clockText != null) clockText.text = FormatClock(game.TimeLeft);
-            if (periodText != null) periodText.text = Ordinal(game.CurrentPeriod);
+            if (periodText != null) periodText.text = game.InOvertime ? "OT" : Ordinal(game.CurrentPeriod);
         }
 
         if (score != null)
@@ -53,10 +61,13 @@ public class HUDController : MonoBehaviour
             if (teamBText != null) teamBText.text = score.teamBName;
             if (scoreText != null)
                 scoreText.text = score.ScoreA + " <color=" + separatorColor + ">:</color> " + score.ScoreB;
+
+            UpdateBox(teamAColorImage, score.teamAName, boxSpriteA, ref shownA, ref flagA);
+            UpdateBox(teamBColorImage, score.teamBName, boxSpriteB, ref shownB, ref flagB);
         }
 
-        if (teamAColorImage != null) teamAColorImage.color = teamAColor;
-        if (teamBColorImage != null) teamBColorImage.color = teamBColor;
+        if (teamAColorImage != null) teamAColorImage.color = flagA ? Color.white : teamAColor;
+        if (teamBColorImage != null) teamBColorImage.color = flagB ? Color.white : teamBColor;
 
         if (rules != null)
         {
@@ -78,11 +89,23 @@ public class HUDController : MonoBehaviour
         messageHideAt = duration > 0f ? Time.unscaledTime + duration : float.MaxValue;
     }
 
+    // ---------- Veliavos ----------
+    static void UpdateBox(Image image, string code, Sprite boxSprite, ref string shown, ref bool hasFlag)
+    {
+        if (image == null || shown == code) return;
+        shown = code;
+        Sprite flag = Flags.Get(code);
+        hasFlag = flag != null;
+        image.sprite = hasFlag ? flag : boxSprite;
+        image.type = Image.Type.Simple;
+    }
+
     static string FormatClock(float seconds)
     {
         int s = Mathf.CeilToInt(Mathf.Max(0f, seconds));
         return (s / 60).ToString("00") + ":" + (s % 60).ToString("00");
     }
+
     static string Ordinal(int n)
     {
         if (n == 1) return "1ST";

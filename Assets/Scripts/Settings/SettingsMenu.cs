@@ -15,6 +15,7 @@ public class SettingsMenu : MonoBehaviour
 
     [Header("Rungtynes")]
     public TMP_Dropdown periodDropdown;
+    public TMP_Dropdown difficultyDropdown;
     public TMP_Text periodNote;
 
     [Header("Ekranas")]
@@ -42,6 +43,9 @@ public class SettingsMenu : MonoBehaviour
         if (periodDropdown != null)
             periodDropdown.onValueChanged.AddListener(i => GameSettings.SetPeriodMinutes(GameSettings.PeriodOptions[i]));
 
+        if (difficultyDropdown != null)
+            difficultyDropdown.onValueChanged.AddListener(i => GameSettings.SetDifficulty((DifficultyLevel)i));
+
         if (resolutionDropdown != null)
             resolutionDropdown.onValueChanged.AddListener(i =>
                 GameSettings.SetResolution(resolutions[i].x, resolutions[i].y, GameSettings.Fullscreen));
@@ -66,6 +70,13 @@ public class SettingsMenu : MonoBehaviour
             periodDropdown.AddOptions(options);
             int index = System.Array.IndexOf(GameSettings.PeriodOptions, GameSettings.PeriodMinutes);
             periodDropdown.SetValueWithoutNotify(Mathf.Max(0, index));
+        }
+
+        if (difficultyDropdown != null)
+        {
+            difficultyDropdown.ClearOptions();
+            difficultyDropdown.AddOptions(new List<string> { "Easy", "Normal", "Hard" });
+            difficultyDropdown.SetValueWithoutNotify((int)GameSettings.Difficulty);
         }
 
         if (periodNote != null) periodNote.gameObject.SetActive(GameManager.Instance != null);

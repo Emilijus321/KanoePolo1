@@ -8,7 +8,7 @@ public class IllegalCapsizeRule : MonoBehaviour
     public float kayakHalfLength = 1.7f;
     public float hitRadius = 0.7f;
     public int priority = 3;
-    public string text = "Apvertimas ant baidares!";
+    public string text = "Capsized onto another kayak!";
 
     void OnEnable() { CapsizeController.Capsized += OnCapsized; }
     void OnDisable() { CapsizeController.Capsized -= OnCapsized; }

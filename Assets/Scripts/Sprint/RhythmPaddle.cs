@@ -100,25 +100,25 @@ public class RhythmPaddle : MonoBehaviour
         {
             Combo = 0;
             impulse = badImpulse;
-            LastFeedback = "Ta pati pus\u0117!";
+            LastFeedback = "Same side!";
         }
         else if (interval < minInterval)
         {
             Combo = 0;
             impulse = badImpulse;
-            LastFeedback = "Per greitai!";
+            LastFeedback = "Too fast!";
         }
         else if (interval > maxInterval)
         {
             Combo = 0;
             impulse = baseImpulse;
-            LastFeedback = "Per l\u0117tai";
+            LastFeedback = "Too slow";
         }
         else
         {
             Combo = Mathf.Min(Combo + 1, maxCombo);
             impulse = baseImpulse * (1f + Combo * comboBonus);
-            LastFeedback = Combo >= maxCombo ? "Tobulas ritmas!" : "Gerai";
+            LastFeedback = Combo >= maxCombo ? "Perfect rhythm!" : "Good";
         }
 
         lastSide = side;

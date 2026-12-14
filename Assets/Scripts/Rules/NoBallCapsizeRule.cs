@@ -5,7 +5,7 @@ public class NoBallCapsizeRule : MonoBehaviour
     // ---------- Taisykle ----------
     [Header("Taisykle")]
     public int priority = 2;
-    public string text = "Apvertimas be kamuolio!";
+    public string text = "Capsized a player without the ball!";
 
     void OnEnable() { CapsizeController.Capsized += OnCapsized; }
     void OnDisable() { CapsizeController.Capsized -= OnCapsized; }

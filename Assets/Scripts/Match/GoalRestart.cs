@@ -85,10 +85,11 @@ public class GoalRestart : MonoBehaviour
 
     bool AllAtLine(TeamSide t)
     {
+        float side = OwnSide(t);
         foreach (BallHandler h in BallHandler.All)
         {
             if (h == null || h.team != t || h.HasBall || h.IsCapsized) continue;
-            if (Mathf.Abs(h.transform.position.x) > lineZone) return false;  
+            if (h.transform.position.x * side < -lineZone) return false;
         }
         return true;
     }

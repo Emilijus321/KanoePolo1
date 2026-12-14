@@ -7,17 +7,15 @@ using UnityEngine;
 public class Exclusions : MonoBehaviour
 {
     // ---------- Laikai ----------
-    [Header("Laikai (sekundemis, kai kelinys 10 min)")]
+    [Header("Laikai")]
     public float yellowTime = 120f;
     public float redSubAfter = 120f;
-    public bool scaleWithPeriod = true;
-    public float referencePeriodMinutes = 10f;
 
     // ---------- Taisykles ----------
     [Header("Taisykles")]
     public bool returnOnGoal = true;
     public int maxExcluded = 3;
-    public string forfeitText = "RUNGTYNES BAIGTOS\n{0}: 3 zaidejai pasalinti";
+    public string forfeitText = "MATCH OVER\n{0}: 3 players excluded";
 
     // ---------- Vietos ----------
     [Header("Pasalintuju vietos (x - uz galines linijos, y - i sona nuo vartu centro)")]
@@ -30,6 +28,12 @@ public class Exclusions : MonoBehaviour
     };
     public float enterForward = 1.5f;
 
+    // ---------- Isplaukimas ----------
+    [Header("Isplaukimas is aiksteles")]
+    public float arriveDistance = 1.5f;
+    public float steerAngle = 30f;
+    public float leaveTimeout = 15f;
+
     // ---------- Ekranas ----------
     [Header("Ekranas")]
     public HUDController hud;
@@ -41,8 +45,8 @@ public class Exclusions : MonoBehaviour
     public string timeColor = "#FFFFFF";
     public string yellowColor = "#FFD24A";
     public string redColor = "#FF4A4A";
-    public string returnText = "{0} grizta i aikste";
-    public string subText = "Vietoj {0} iseina atsarginis";
+    public string returnText = "{0} returns to the field";
+    public string subText = "Substitute comes in for {0}";
 
     class Entry
     {
@@ -52,13 +56,16 @@ public class Exclusions : MonoBehaviour
         public bool red;
         public float timeLeft;
         public bool done;
+        public bool started;
+        public bool arrived;
+        public float leftAt;
     }
 
     readonly List<Entry> entries = new List<Entry>();
     readonly StringBuilder sb = new StringBuilder();
     Squad[] squads;
 
-    float Scale => scaleWithPeriod ? Mathf.Max(0.1f, GameSettings.PeriodMinutes / referencePeriodMinutes) : 1f;
+    float Scale => 1f;
 
     void Awake()
     {
@@ -135,8 +142,7 @@ public class Exclusions : MonoBehaviour
         Squad s = SquadOf(h.team);
         if (s != null && s.switcher != null && s.switcher.Current == h) s.switcher.Next();
 
-        m.SetBenched(true);
-        if (m.Fatigue != null) m.Fatigue.OnBench = false;
+        m.SetLeaving();
 
         entries.Add(new Entry
         {
@@ -144,33 +150,43 @@ public class Exclusions : MonoBehaviour
             squad = s,
             team = h.team,
             red = red,
-            timeLeft = (red ? redSubAfter : yellowTime) * Scale
+            timeLeft = (red ? redSubAfter : yellowTime) * Scale,
+            leftAt = Time.time
         });
 
         if (CountActive(h.team) >= maxExcluded && GameManager.Instance != null)
-            GameManager.Instance.ForfeitMatch(string.Format(forfeitText, TeamName(h.team)));
+            GameManager.Instance.ForfeitMatch(string.Format(forfeitText, TeamName(h.team)), h.team);
     }
 
     void Update()
     {
+        bool playing = GameManager.Instance == null || GameManager.Instance.State == MatchState.Playing;
         bool running = GameManager.Instance == null || GameManager.Instance.ClockRunning;
+        bool restartPending = OutOfBounds.SetPieceActive || PenaltyShotRule.Active || GoalRestart.Active;
 
-        if (running)
+        for (int i = entries.Count - 1; i >= 0; i--)
         {
-            for (int i = entries.Count - 1; i >= 0; i--)
+            Entry e = entries[i];
+            if (e.member == null) continue;
+
+            if (!e.arrived) UpdateLeaving(e, i, playing);
+
+            if (e.done || !running) continue;
+
+            if (!e.started)
             {
-                Entry e = entries[i];
-                if (e.done) continue;
+                if (restartPending) continue;
+                e.started = true;
+            }
 
-                e.timeLeft -= Time.deltaTime;
-                if (e.timeLeft > 0f) continue;
+            e.timeLeft -= Time.deltaTime * GameSettings.ClockSpeed;
+            if (e.timeLeft > 0f) continue;
 
-                if (e.red) SubForRed(e);
-                else
-                {
-                    Return(e, i);
-                    entries.RemoveAt(i);
-                }
+            if (e.red) SubForRed(e);
+            else
+            {
+                Return(e, i);
+                entries.RemoveAt(i);
             }
         }
 
@@ -183,11 +199,45 @@ public class Exclusions : MonoBehaviour
         for (int i = 0; i < entries.Count; i++)
         {
             Entry e = entries[i];
-            if (e.squad == null || e.member == null) continue;
+            if (!e.arrived || e.squad == null || e.member == null) continue;
             Goal goal = e.squad.OwnGoal();
             if (goal == null) continue;
             e.member.PlaceAt(Spot(goal, i), e.squad.BenchAngle(goal));
         }
+    }
+
+    // ---------- Isplaukimas ----------
+    void UpdateLeaving(Entry e, int index, bool playing)
+    {
+        Goal goal = e.squad != null ? e.squad.OwnGoal() : null;
+        if (goal == null || !playing || PauseMenu.IsPaused && !playing)
+        {
+            Arrive(e);
+            return;
+        }
+        if (PauseMenu.IsPaused) return;
+
+        Vector2 target = Spot(goal, index);
+        Vector2 pos = e.member.transform.position;
+
+        if (Vector2.Distance(pos, target) <= arriveDistance || Time.time - e.leftAt > leaveTimeout)
+        {
+            Arrive(e);
+            return;
+        }
+
+        Vector2 forward = -e.member.transform.up;
+        float angle = Vector2.SignedAngle(forward, target - pos);
+        float turn = Mathf.Clamp(angle / steerAngle, -1f, 1f);
+        float forwardInput = Mathf.Abs(angle) < 60f ? 1f : 0.3f;
+        if (e.member.Kayak != null) e.member.Kayak.SetAIInput(forwardInput, turn);
+    }
+
+    void Arrive(Entry e)
+    {
+        e.arrived = true;
+        e.member.SetBenched(true);
+        if (e.member.Fatigue != null) e.member.Fatigue.OnBench = false;
     }
 
     void SubForRed(Entry e)
@@ -200,9 +250,10 @@ public class Exclusions : MonoBehaviour
     void Return(Entry e, int index)
     {
         Goal goal = e.squad != null ? e.squad.OwnGoal() : null;
+        bool wasArrived = e.arrived;
         e.member.SetBenched(false);
 
-        if (goal != null)
+        if (goal != null && wasArrived)
         {
             Vector2 toField = new Vector2(-Mathf.Sign(goal.transform.position.x), 0f);
             e.member.PlaceAt(Spot(goal, index) + toField * enterForward, e.squad.BenchAngle(goal));
@@ -247,6 +298,7 @@ public class Exclusions : MonoBehaviour
         while (i > 0 && char.IsDigit(n[i - 1])) i--;
         return i < n.Length ? "#" + n.Substring(i) : n;
     }
+
     int CountActive(TeamSide team)
     {
         int n = 0;
@@ -256,7 +308,7 @@ public class Exclusions : MonoBehaviour
 
     string TeamName(TeamSide team)
     {
-        if (score == null) return team == TeamSide.A ? "Komanda A" : "Komanda B";
+        if (score == null) return team == TeamSide.A ? "Team A" : "Team B";
         return team == TeamSide.A ? score.teamAName : score.teamBName;
     }
 
@@ -273,11 +325,5 @@ public class Exclusions : MonoBehaviour
         if (squads == null) return null;
         foreach (Squad s in squads) if (s != null && s.team == t) return s;
         return null;
-    }
-
-    public bool IsExcluded(BallHandler h)
-    {
-        foreach (Entry e in entries) if (e.member != null && e.member.Handler == h) return true;
-        return false;
     }
 }

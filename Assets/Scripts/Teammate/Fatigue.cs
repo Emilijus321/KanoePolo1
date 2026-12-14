@@ -78,7 +78,7 @@ public class Fatigue : MonoBehaviour
     float MatchScale()
     {
         if (GameManager.Instance == null) return 1f;
-        float periodMinutes = Mathf.Max(0.5f, GameManager.Instance.periodLength / 60f);
+        float periodMinutes = Mathf.Max(0.5f, GameSettings.PeriodMinutes);
         return referencePeriodMinutes / periodMinutes;
     }
 

@@ -5,12 +5,10 @@ public class Referee : MonoBehaviour
 {
     public static readonly List<Referee> All = new List<Referee>();
 
-    // ---------- Nuorodos ----------
     [Header("Nuorodos")]
     public Ball ball;
     public Animator animator;
 
-    // ---------- Pozicija ----------
     [Header("Pozicija")]
     public bool goalLineOnAttack = true;
     public bool facingBack = false;
@@ -19,7 +17,6 @@ public class Referee : MonoBehaviour
     public float walkSpeed = 3.5f;
     public float stopDistance = 0.1f;
 
-    // ---------- Gestai ----------
     [Header("Gestai")]
     public float signalDuration = 1.2f;
     public bool whistleOnGoal = true;
@@ -95,11 +92,6 @@ public class Referee : MonoBehaviour
         if (animator == null) return;
         animator.SetTrigger(trigger);
         busyUntil = Time.time + signalDuration;
-    }
-
-    public static void SignalAll(string trigger)
-    {
-        foreach (Referee r in All) r.Signal(trigger);
     }
 
     public static Referee Nearest(Vector2 pos)

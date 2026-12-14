@@ -15,12 +15,13 @@ public class PenaltyShotRule : MonoBehaviour
     [Header("Taisykle")]
     public float shootingZone = 6f;
     public int priority = 10;
-    public string foulText = "BAUDINIS!";
+    public string foulText = "PENALTY SHOT!";
 
     // ---------- Baudinis ----------
     [Header("Baudinis")]
     public float spotDistance = 4f;
     public float othersBehind = 7f;
+    public float lineSpacing = 2.5f;
     public float keeperLine = 0.3f;
     public float fieldHalfWidth = 11.5f;
     public float maxCapsizeWait = 4f;
@@ -28,9 +29,11 @@ public class PenaltyShotRule : MonoBehaviour
     public float aiShootDelay = 1f;
     public Vector2 aiMeter = new Vector2(0.65f, 1f);
     public float shootTimeout = 5f;
-    public string timeoutText = "Baudinis nemestas!";
+    public string timeoutText = "Penalty shot not taken!";
 
     readonly Dictionary<Rigidbody2D, RigidbodyConstraints2D> frozen = new Dictionary<Rigidbody2D, RigidbodyConstraints2D>();
+    readonly List<PlayerSwitcher> lockedSwitchers = new List<PlayerSwitcher>();
+    Goalkeeper keeperGk;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics()
@@ -49,8 +52,14 @@ public class PenaltyShotRule : MonoBehaviour
     void OnDisable()
     {
         CapsizeController.Capsized -= OnCapsized;
-        Unfreeze();
+        Release();
         Active = false;
+    }
+
+    void Update()
+    {
+        if (Active && keeperGk != null && keeperGk.isActiveAndEnabled && !keeperGk.IsGoalkeeping)
+            keeperGk.StartGoalkeeping(true);
     }
 
     // ---------- Aptikimas ----------
@@ -79,7 +88,7 @@ public class PenaltyShotRule : MonoBehaviour
     public void Begin(BallHandler shooter, string message)
     {
         StopAllCoroutines();
-        Unfreeze();
+        Release();
         StartCoroutine(Run(shooter, message));
     }
 
@@ -100,10 +109,14 @@ public class PenaltyShotRule : MonoBehaviour
         float waitUntil = Time.time + maxCapsizeWait;
         while (shooter.IsCapsized && Time.time < waitUntil) yield return null;
 
+        LockSwitchers(shooter);
+
         Vector2 g = goal.transform.position;
         float outward = Mathf.Sign(g.x);
         float faceGoal = outward > 0f ? 90f : -90f;
         BallHandler keeper = FindKeeper(goal);
+
+        List<BallHandler> waiting = new List<BallHandler>();
 
         foreach (BallHandler h in new List<BallHandler>(BallHandler.All))
         {
@@ -111,28 +124,29 @@ public class PenaltyShotRule : MonoBehaviour
             Rigidbody2D rb = h.GetComponent<Rigidbody2D>();
             if (rb == null) continue;
 
+            KayakController k = h.GetComponent<KayakController>();
+            if (k != null) k.SetAIInput(0f, 0f);
+
             if (h == shooter)
             {
                 Place(h, rb, g + new Vector2(-outward * spotDistance, 0f), faceGoal);
-                Freeze(rb, RigidbodyConstraints2D.FreezePosition);
+                Freeze(rb);
             }
             else if (h == keeper)
             {
                 Place(h, rb, g + new Vector2(-outward * keeperLine, 0f), -faceGoal);
-                Goalkeeper gk = h.GetComponent<Goalkeeper>();
-                if (gk != null) gk.StartGoalkeeping(true);
+                keeperGk = h.GetComponent<Goalkeeper>();
+                if (keeperGk != null) keeperGk.StartGoalkeeping(true);
+                Freeze(rb);
             }
             else
             {
-                Vector2 p = h.transform.position;
-                if (Mathf.Abs(p.x - g.x) < othersBehind)
-                {
-                    float y = Mathf.Clamp(p.y, -fieldHalfWidth + 1f, fieldHalfWidth - 1f);
-                    Place(h, rb, new Vector2(g.x - outward * othersBehind, y), rb.rotation);
-                }
-                Freeze(rb, RigidbodyConstraints2D.FreezeAll);
+                if (Mathf.Abs(h.transform.position.x - g.x) < othersBehind) waiting.Add(h);
+                Freeze(rb);
             }
         }
+
+        LineUp(waiting, g, outward, faceGoal);
 
         ball.ThrowIn(shooter.transform.position, 0f);
         ball.GiveTo(shooter);
@@ -162,15 +176,69 @@ public class PenaltyShotRule : MonoBehaviour
             FoulManager.Instance.TurnOver(FoulManager.Other(shooter.team), shooter.transform.position, timeoutText);
     }
 
+    void LineUp(List<BallHandler> players, Vector2 g, float outward, float faceGoal)
+    {
+        players.Sort((a, b) => a.transform.position.y.CompareTo(b.transform.position.y));
+
+        List<float> slots = new List<float>();
+        for (int i = 0; slots.Count < players.Count; i++)
+        {
+            float y = (i + 0.5f) * lineSpacing;
+            if (y > fieldHalfWidth - 1f) y = fieldHalfWidth - 1f - (i % 2) * 0.5f;
+            slots.Add(-y);
+            if (slots.Count < players.Count) slots.Add(y);
+        }
+        slots.Sort();
+
+        float x = g.x - outward * othersBehind;
+        for (int i = 0; i < players.Count; i++)
+        {
+            Rigidbody2D rb = players[i].GetComponent<Rigidbody2D>();
+            Place(players[i], rb, new Vector2(x, g.y + slots[i]), faceGoal);
+        }
+    }
+
     void Finish()
     {
-        Unfreeze();
+        Release();
         if (ball != null)
         {
             ball.RestrictPickup = false;
             ball.PickupLocked = false;
         }
         Active = false;
+    }
+
+    void Release()
+    {
+        foreach (var kv in frozen)
+            if (kv.Key != null) kv.Key.constraints = kv.Value;
+        frozen.Clear();
+
+        foreach (PlayerSwitcher s in lockedSwitchers)
+            if (s != null) s.Locked = false;
+        lockedSwitchers.Clear();
+
+        keeperGk = null;
+    }
+
+    // ---------- Valdymas ----------
+    void LockSwitchers(BallHandler shooter)
+    {
+        foreach (PlayerSwitcher s in FindObjectsByType<PlayerSwitcher>(FindObjectsSortMode.None))
+        {
+            if (s == null) continue;
+            if (s.team == shooter.team)
+            {
+                int i = s.players.IndexOf(shooter);
+                if (i >= 0) s.Select(i);
+            }
+            if (!s.Locked)
+            {
+                s.Locked = true;
+                lockedSwitchers.Add(s);
+            }
+        }
     }
 
     // ---------- Pagalbiniai ----------
@@ -183,18 +251,12 @@ public class PenaltyShotRule : MonoBehaviour
         rb.angularVelocity = 0f;
     }
 
-    void Freeze(Rigidbody2D rb, RigidbodyConstraints2D extra)
+    void Freeze(Rigidbody2D rb)
     {
         if (!frozen.ContainsKey(rb)) frozen[rb] = rb.constraints;
-        rb.constraints = frozen[rb] | extra;
+        rb.constraints = frozen[rb] | RigidbodyConstraints2D.FreezeAll;
         rb.linearVelocity = Vector2.zero;
-    }
-
-    void Unfreeze()
-    {
-        foreach (var kv in frozen)
-            if (kv.Key != null) kv.Key.constraints = kv.Value;
-        frozen.Clear();
+        rb.angularVelocity = 0f;
     }
 
     BallHandler FindKeeper(Goal goal)

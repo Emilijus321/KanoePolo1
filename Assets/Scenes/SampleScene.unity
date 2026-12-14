@@ -465,6 +465,8 @@ MonoBehaviour:
   closeDistance: 3
   farDistance: 12
   minSaveChance: 0.2
+  saveMultiplier: 1
+  maxSaveChance: 0.95
   perfectSave: {x: 0.2, y: 0.5}
   goodSave: {x: 0.35, y: 0.65}
   okSave: {x: 0.5, y: 0.8}
@@ -541,6 +543,10 @@ MonoBehaviour:
   activeTime: 0.4
   missPenalty: 0.6
   dropSpeed: 2
+  keepChance: 0.6
+  keepDistance: 1.2
+  keepTravelTime: 0.8
+  chanceMultiplier: 1
   fastPassChance: 0.4
   lobPassChance: 0.05
   dribbleChance: 0.75
@@ -1774,6 +1780,10 @@ MonoBehaviour:
   activeTime: 0.4
   missPenalty: 0.6
   dropSpeed: 2
+  keepChance: 0.6
+  keepDistance: 1.2
+  keepTravelTime: 0.8
+  chanceMultiplier: 1
   fastPassChance: 0.4
   lobPassChance: 0.05
   dribbleChance: 0.75
@@ -1867,6 +1877,8 @@ MonoBehaviour:
   closeDistance: 3
   farDistance: 12
   minSaveChance: 0.2
+  saveMultiplier: 1
+  maxSaveChance: 0.95
   perfectSave: {x: 0.2, y: 0.5}
   goodSave: {x: 0.35, y: 0.65}
   okSave: {x: 0.5, y: 0.8}
@@ -2253,6 +2265,8 @@ MonoBehaviour:
   closeDistance: 3
   farDistance: 12
   minSaveChance: 0.2
+  saveMultiplier: 1
+  maxSaveChance: 0.95
   perfectSave: {x: 0.2, y: 0.5}
   goodSave: {x: 0.35, y: 0.65}
   okSave: {x: 0.5, y: 0.8}
@@ -2614,6 +2628,10 @@ MonoBehaviour:
   activeTime: 0.4
   missPenalty: 0.6
   dropSpeed: 2
+  keepChance: 0.6
+  keepDistance: 1.2
+  keepTravelTime: 0.8
+  chanceMultiplier: 1
   fastPassChance: 0.4
   lobPassChance: 0.05
   dribbleChance: 0.75
@@ -2922,6 +2940,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: SettingsPanel
       objectReference: {fileID: 0}
+    - target: {fileID: 8399347652165193767, guid: d7c41d80f5d14f8468de1461a1f363ec, type: 3}
+      propertyPath: difficultyDropdown
+      value: 
+      objectReference: {fileID: 136975371}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -2948,6 +2970,17 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 5653552662711030617, guid: d7c41d80f5d14f8468de1461a1f363ec, type: 3}
   m_PrefabInstance: {fileID: 136975367}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &136975371 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4340801865326627419, guid: d7c41d80f5d14f8468de1461a1f363ec, type: 3}
+  m_PrefabInstance: {fileID: 136975367}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b743370ac3e4ec2a1668f5455a8ef8a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TMP_Dropdown
 --- !u!1 &142418683
 GameObject:
   m_ObjectHideFlags: 0
@@ -3390,8 +3423,8 @@ MonoBehaviour:
   - {fileID: 631425518}
   - {fileID: 1286623081}
   autoChooseTime: 10
-  titleFormat: "{0} pavargo \u2013 kas kei\u010Dia?"
-  timerFormat: "Automati\u0161kai po {0} s"
+  titleFormat: '{0} is tired - who comes in?'
+  timerFormat: Auto-pick in {0} s
 --- !u!1 &195015728
 GameObject:
   m_ObjectHideFlags: 0
@@ -3422,6 +3455,8 @@ GameObject:
   - component: {fileID: 195015748}
   - component: {fileID: 195015747}
   - component: {fileID: 195015746}
+  - component: {fileID: 195015752}
+  - component: {fileID: 195015753}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -3474,9 +3509,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RulesManager
   shotClockLength: 60
   resetOnFrameHit: 1
+  resetOnShot: 1
   ball: {fileID: 325065115}
   hud: {fileID: 195015729}
-  shotClockViolationText: Atakos laikas baigesi!
+  shotClockViolationText: Shot clock violation!
 --- !u!114 &195015731
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3508,16 +3544,21 @@ MonoBehaviour:
   useSettingsPeriod: 1
   startDelay: 2
   halfTimeBreak: 60
+  goldenGoal: 0
+  overtimeFactor: 0.5
+  overtimeBreak: 3
   ball: {fileID: 325065115}
   score: {fileID: 195015731}
   hud: {fileID: 195015729}
   ballSprint: {fileID: 195015738}
   halfTimePanel: {fileID: 580402287}
   aiHalfTimeSubBelow: 0.6
-  periodStartText: '{0} kelinys'
-  goalText: IVARTIS!
-  halfTimeText: Kelinio pabaiga
-  matchOverText: Rungtynes baigtos
+  periodStartText: Period {0}
+  goalText: GOAL!
+  halfTimeText: Half-time
+  matchOverText: Full time
+  overtimeText: GOLDEN GOAL OVERTIME
+  goldenGoalText: GOLDEN GOAL!
 --- !u!4 &195015733
 Transform:
   m_ObjectHideFlags: 0
@@ -3658,12 +3699,12 @@ MonoBehaviour:
   duelMarker: {fileID: 1275303523}
   duelGreenZone: {fileID: 557743835}
   duelBarWidth: 600
-  readyText: 
-  falseStartText: Falstartas!
-  goText: 
-  duelText: "Kova d\u0117l kamuolio!"
-  wonText: "Kamuolys j\u016Bs\u0173!"
-  lostText: "Kamuol\u012F pa\u0117m\u0117 var\u017Eovai"
+  readyText: Get ready...
+  falseStartText: False start!
+  goText: GO!
+  duelText: Fight for the ball!
+  wonText: Your ball!
+  lostText: Opponents won the ball
 --- !u!114 &195015740
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3720,6 +3761,10 @@ MonoBehaviour:
   wingFatigue: 1
   chasers: 1
   chaseMaxHeight: 0.3
+  chaseLead: 0.35
+  urgentShotClock: 10
+  urgentShootDistance: 12
+  urgentShootSide: 8
 --- !u!114 &195015741
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3776,6 +3821,10 @@ MonoBehaviour:
   wingFatigue: 1
   chasers: 1
   chaseMaxHeight: 0.3
+  chaseLead: 0.35
+  urgentShotClock: 10
+  urgentShootDistance: 12
+  urgentShootSide: 8
 --- !u!114 &195015742
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3791,7 +3840,7 @@ MonoBehaviour:
   ball: {fileID: 0}
   centerRadius: 3.5
   lineZone: 0.75
-  maxLineupWait: 0
+  maxLineupWait: 2
   minRaiseTime: 0.6
   lineOffset: 0
   spacing: 3
@@ -3817,8 +3866,8 @@ MonoBehaviour:
   heldBallCanGoOut: 1
   throwInGrace: 3
   clearInside: 1
-  outText: UZRIBIS!
-  cornerText: KAMPINIS!
+  outText: OUT!
+  cornerText: CORNER!
   helpMargin: 1.5
   deckDelay: 0.6
   spotInside: 1
@@ -3842,9 +3891,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FiveSecondRule
   ball: {fileID: 0}
   maxHoldTime: 5
-  violationText: '5 SEKUNDES!
+  violationText: '5 SECONDS!
 
-    Kamuolys priesininkams'
+    Ball to the opponents'
 --- !u!114 &195015745
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3859,9 +3908,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FoulManager
   outOfBounds: {fileID: 0}
   penaltyRule: {fileID: 0}
-  warningText: ISPEJIMAS
-  yellowText: GELTONA KORTELE
-  redText: RAUDONA KORTELE
+  warningText: WARNING
+  yellowText: YELLOW CARD
+  redText: RED CARD
 --- !u!114 &195015746
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3878,9 +3927,10 @@ MonoBehaviour:
   hud: {fileID: 0}
   shootingZone: 6
   priority: 10
-  foulText: BAUDINIS!
+  foulText: PENALTY SHOT!
   spotDistance: 4
   othersBehind: 7
+  lineSpacing: 2.5
   keeperLine: 0.3
   fieldHalfWidth: 11.5
   maxCapsizeWait: 4
@@ -3888,7 +3938,7 @@ MonoBehaviour:
   aiShootDelay: 1
   aiMeter: {x: 0.65, y: 1}
   shootTimeout: 5
-  timeoutText: Baudinis nemestas!
+  timeoutText: Penalty shot not taken!
 --- !u!114 &195015747
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3902,7 +3952,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NoBallCapsizeRule
   priority: 2
-  text: Apvertimas be kamuolio!
+  text: Capsized a player without the ball!
 --- !u!114 &195015748
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3919,7 +3969,7 @@ MonoBehaviour:
   kayakHalfLength: 1.7
   hitRadius: 0.7
   priority: 3
-  text: Apvertimas ant baidares!
+  text: Capsized onto another kayak!
 --- !u!114 &195015749
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3936,7 +3986,7 @@ MonoBehaviour:
   gapTolerance: 0.5
   minAlign: 0.3
   priority: 1
-  text: Vartininko stumimas!
+  text: Pushing the goalkeeper!
   debugLog: 1
 --- !u!114 &195015750
 MonoBehaviour:
@@ -3957,7 +4007,7 @@ MonoBehaviour:
   zone: 6
   minAlign: 0.5
   priority: 2
-  text: Stumimas uz 6 m!
+  text: Pushing beyond 6 m!
   debugLog: 1
 --- !u!114 &195015751
 MonoBehaviour:
@@ -3973,19 +4023,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Exclusions
   yellowTime: 120
   redSubAfter: 120
-  scaleWithPeriod: 1
-  referencePeriodMinutes: 10
   returnOnGoal: 1
   maxExcluded: 3
-  forfeitText: 'RUNGTYNES BAIGTOS
+  forfeitText: 'MATCH OVER
 
-    {0}: 3 zaidejai pasalinti'
+    {0}: 3 players excluded'
   spots:
   - {x: 2.5, y: -5.5}
   - {x: 2.5, y: -8}
   - {x: 4.5, y: -5.5}
   - {x: 4.5, y: -8}
   enterForward: 1.5
+  arriveDistance: 1.5
+  steerAngle: 30
+  leaveTimeout: 15
   hud: {fileID: 0}
   score: {fileID: 0}
   teamAText: {fileID: 1774265111}
@@ -3995,8 +4046,87 @@ MonoBehaviour:
   timeColor: '#FFFFFF'
   yellowColor: '#FFD24A'
   redColor: '#FF4A4A'
-  returnText: '{0} grizta i aikste'
-  subText: Vietoj {0} iseina atsarginis
+  returnText: '{0} returns to the field'
+  subText: Substitute comes in for {0}
+--- !u!114 &195015752
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 195015728}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 39afcf9aafa95e645b16f2399d0c4784, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AIDifficulty
+  autoDetectTeam: 1
+  aiTeam: 1
+  averageRating: 72
+  ratingPerLevel: 46
+  easy:
+    perfectChance: 0.08
+    goodChance: 0.22
+    okChance: 0.35
+    holdTime: {x: 0.8, y: 1.6}
+    shootMaxDistance: 6
+    urgentShotClock: 6
+    saveMultiplier: 0.65
+    capsizeTriesPerSecond: 0.5
+    blockTryChance: 0.45
+    fakeBiteChance: 0.7
+    blockChanceMultiplier: 0.7
+    keepChance: 0.4
+    chasers: 1
+    chaseSprintDistance: 6
+    sprintSkill: 0.35
+    sprintReaction: {x: 0.3, y: 0.6}
+    duelSkill: 0.25
+    speedMultiplier: 0.9
+    staminaRegenTimeMultiplier: 1.25
+    fatigueDrainMultiplier: 1.25
+  hard:
+    perfectChance: 0.45
+    goodChance: 0.35
+    okChance: 0.15
+    holdTime: {x: 0.25, y: 0.6}
+    shootMaxDistance: 9
+    urgentShotClock: 15
+    saveMultiplier: 1.35
+    capsizeTriesPerSecond: 2.5
+    blockTryChance: 0.95
+    fakeBiteChance: 0.12
+    blockChanceMultiplier: 1.5
+    keepChance: 0.85
+    chasers: 2
+    chaseSprintDistance: 1
+    sprintSkill: 0.95
+    sprintReaction: {x: 0.03, y: 0.12}
+    duelSkill: 0.9
+    speedMultiplier: 1.15
+    staminaRegenTimeMultiplier: 0.75
+    fatigueDrainMultiplier: 0.75
+--- !u!114 &195015753
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 195015728}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 82a75c27c448c414a860f61833ee4726, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TournamentMatch
+  game: {fileID: 0}
+  score: {fileID: 0}
+  hud: {fileID: 0}
+  tournamentSceneName: Tournament
+  returnDelay: 4
+  forfeitGoals: 5
+  colorClashDistance: 0.35
+  lightAlternate: {r: 0.93, g: 0.93, b: 0.93, a: 1}
+  darkAlternate: {r: 0.12, g: 0.12, b: 0.12, a: 1}
 --- !u!1 &206265358
 GameObject:
   m_ObjectHideFlags: 0
@@ -4175,6 +4305,10 @@ MonoBehaviour:
   activeTime: 0.4
   missPenalty: 0.6
   dropSpeed: 2
+  keepChance: 0.6
+  keepDistance: 1.2
+  keepTravelTime: 0.8
+  chanceMultiplier: 1
   fastPassChance: 0.4
   lobPassChance: 0.05
   dribbleChance: 0.75
@@ -4290,6 +4424,8 @@ MonoBehaviour:
   closeDistance: 3
   farDistance: 12
   minSaveChance: 0.2
+  saveMultiplier: 1
+  maxSaveChance: 0.95
   perfectSave: {x: 0.2, y: 0.5}
   goodSave: {x: 0.35, y: 0.65}
   okSave: {x: 0.5, y: 0.8}
@@ -4663,6 +4799,8 @@ MonoBehaviour:
   closeDistance: 3
   farDistance: 12
   minSaveChance: 0.2
+  saveMultiplier: 1
+  maxSaveChance: 0.95
   perfectSave: {x: 0.2, y: 0.5}
   goodSave: {x: 0.35, y: 0.65}
   okSave: {x: 0.5, y: 0.8}
@@ -4990,6 +5128,10 @@ MonoBehaviour:
   activeTime: 0.4
   missPenalty: 0.6
   dropSpeed: 2
+  keepChance: 0.6
+  keepDistance: 1.2
+  keepTravelTime: 0.8
+  chanceMultiplier: 1
   fastPassChance: 0.4
   lobPassChance: 0.05
   dribbleChance: 0.75
@@ -5694,6 +5836,10 @@ MonoBehaviour:
   activeTime: 0.4
   missPenalty: 0.6
   dropSpeed: 2
+  keepChance: 0.6
+  keepDistance: 1.2
+  keepTravelTime: 0.8
+  chanceMultiplier: 1
   fastPassChance: 0.4
   lobPassChance: 0.05
   dribbleChance: 0.75
@@ -5809,6 +5955,8 @@ MonoBehaviour:
   closeDistance: 3
   farDistance: 12
   minSaveChance: 0.2
+  saveMultiplier: 1
+  maxSaveChance: 0.95
   perfectSave: {x: 0.2, y: 0.5}
   goodSave: {x: 0.35, y: 0.65}
   okSave: {x: 0.5, y: 0.8}
@@ -6411,6 +6559,8 @@ MonoBehaviour:
   closeDistance: 3
   farDistance: 12
   minSaveChance: 0.2
+  saveMultiplier: 1
+  maxSaveChance: 0.95
   perfectSave: {x: 0.2, y: 0.5}
   goodSave: {x: 0.35, y: 0.65}
   okSave: {x: 0.5, y: 0.8}
@@ -6509,6 +6659,10 @@ MonoBehaviour:
   activeTime: 0.4
   missPenalty: 0.6
   dropSpeed: 2
+  keepChance: 0.6
+  keepDistance: 1.2
+  keepTravelTime: 0.8
+  chanceMultiplier: 1
   fastPassChance: 0.4
   lobPassChance: 0.05
   dribbleChance: 0.75
@@ -7985,7 +8139,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Spausk SPACE, kai \u017Eymeklis \u017Ealiojoje zonoje!"
+  m_text: Press SPACE when the marker is in the green zone!
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -8196,6 +8350,8 @@ GameObject:
   m_Component:
   - component: {fileID: 475806641}
   - component: {fileID: 475806640}
+  - component: {fileID: 475806643}
+  - component: {fileID: 475806642}
   m_Layer: 0
   m_Name: GameObject
   m_TagString: Untagged
@@ -8278,6 +8434,144 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &475806642
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 475806639}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a84b857fe36f0954aba6963e6d6db295, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameSounds
+  whistleClip: {fileID: 0}
+  shotClip: {fileID: 0}
+  frameHitClip: {fileID: 0}
+  saveClip: {fileID: 0}
+  goalClip: {fileID: 0}
+  catchClip: {fileID: 0}
+  ballSplashClip: {fileID: 0}
+  ambienceClip: {fileID: 0}
+  crowdMurmurClip: {fileID: 0}
+  ambienceVolume: 0.35
+  crowdMurmurVolume: 0.3
+  crowdCheerClip: {fileID: 0}
+  crowdOoohClip: {fileID: 0}
+  crowdApplauseClip: {fileID: 0}
+  crowdCheerVolume: 0.9
+  crowdOoohVolume: 0.8
+  crowdApplauseVolume: 0.6
+  whistleVolume: 1
+  shotVolume: 0.8
+  frameHitVolume: 1
+  saveVolume: 1
+  goalVolume: 1
+  catchVolume: 0.7
+  ballSplashVolume: 0.8
+  fullSplashSpeed: 10
+  finalWhistleCount: 3
+  finalWhistleGap: 0.5
+  minPitch: 0.95
+  maxPitch: 1.05
+--- !u!82 &475806643
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 475806639}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 1
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &480734611
 GameObject:
   m_ObjectHideFlags: 0
@@ -9726,6 +10020,8 @@ MonoBehaviour:
   closeDistance: 3
   farDistance: 12
   minSaveChance: 0.2
+  saveMultiplier: 1
+  maxSaveChance: 0.95
   perfectSave: {x: 0.2, y: 0.5}
   goodSave: {x: 0.35, y: 0.65}
   okSave: {x: 0.5, y: 0.8}
@@ -10053,6 +10349,10 @@ MonoBehaviour:
   activeTime: 0.4
   missPenalty: 0.6
   dropSpeed: 2
+  keepChance: 0.6
+  keepDistance: 1.2
+  keepTravelTime: 0.8
+  chanceMultiplier: 1
   fastPassChance: 0.4
   lobPassChance: 0.05
   dribbleChance: 0.75
@@ -10360,7 +10660,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "A3 pavargo \u2013 kas kei\u010Dia?"
+  m_text: A3 is tired - who comes in?
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -10501,6 +10801,8 @@ MonoBehaviour:
   closeDistance: 3
   farDistance: 12
   minSaveChance: 0.2
+  saveMultiplier: 1
+  maxSaveChance: 0.95
   perfectSave: {x: 0.2, y: 0.5}
   goodSave: {x: 0.35, y: 0.65}
   okSave: {x: 0.5, y: 0.8}
@@ -10862,6 +11164,10 @@ MonoBehaviour:
   activeTime: 0.4
   missPenalty: 0.6
   dropSpeed: 2
+  keepChance: 0.6
+  keepDistance: 1.2
+  keepTravelTime: 0.8
+  chanceMultiplier: 1
   fastPassChance: 0.4
   lobPassChance: 0.05
   dribbleChance: 0.75
@@ -11727,6 +12033,10 @@ MonoBehaviour:
   activeTime: 0.4
   missPenalty: 0.6
   dropSpeed: 2
+  keepChance: 0.6
+  keepDistance: 1.2
+  keepTravelTime: 0.8
+  chanceMultiplier: 1
   fastPassChance: 0.4
   lobPassChance: 0.05
   dribbleChance: 0.75
@@ -11820,6 +12130,8 @@ MonoBehaviour:
   closeDistance: 3
   farDistance: 12
   minSaveChance: 0.2
+  saveMultiplier: 1
+  maxSaveChance: 0.95
   perfectSave: {x: 0.2, y: 0.5}
   goodSave: {x: 0.35, y: 0.65}
   okSave: {x: 0.5, y: 0.8}
@@ -13600,6 +13912,60 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!1 &878870776
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 878870778}
+  - component: {fileID: 878870777}
+  m_Layer: 0
+  m_Name: SetPieceMarker
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &878870777
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 878870776}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e75c601544b171443b825f3c55fd35a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SetPieceMarker
+  ball: {fileID: 0}
+  outOfBounds: {fileID: 0}
+  switcher: {fileID: 0}
+  waitColor: {r: 1, g: 0.85, b: 0.2, a: 1}
+  readyColor: {r: 0.3, g: 1, b: 0.4, a: 1}
+  ringWidth: 0.15
+  fillAlpha: 0.15
+  pulseSpeed: 4
+  minAlpha: 0.35
+  sortingOrder: -3
+--- !u!4 &878870778
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 878870776}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &880170035
 GameObject:
   m_ObjectHideFlags: 0
@@ -14410,6 +14776,8 @@ MonoBehaviour:
   closeDistance: 3
   farDistance: 12
   minSaveChance: 0.2
+  saveMultiplier: 1
+  maxSaveChance: 0.95
   perfectSave: {x: 0.2, y: 0.5}
   goodSave: {x: 0.35, y: 0.65}
   okSave: {x: 0.5, y: 0.8}
@@ -14771,6 +15139,10 @@ MonoBehaviour:
   activeTime: 0.4
   missPenalty: 0.6
   dropSpeed: 2
+  keepChance: 0.6
+  keepDistance: 1.2
+  keepTravelTime: 0.8
+  chanceMultiplier: 1
   fastPassChance: 0.4
   lobPassChance: 0.05
   dribbleChance: 0.75
@@ -15225,6 +15597,10 @@ MonoBehaviour:
   activeTime: 0.4
   missPenalty: 0.6
   dropSpeed: 2
+  keepChance: 0.6
+  keepDistance: 1.2
+  keepTravelTime: 0.8
+  chanceMultiplier: 1
   fastPassChance: 0.4
   lobPassChance: 0.05
   dribbleChance: 0.75
@@ -15340,6 +15716,8 @@ MonoBehaviour:
   closeDistance: 3
   farDistance: 12
   minSaveChance: 0.2
+  saveMultiplier: 1
+  maxSaveChance: 0.95
   perfectSave: {x: 0.2, y: 0.5}
   goodSave: {x: 0.35, y: 0.65}
   okSave: {x: 0.5, y: 0.8}
@@ -16209,7 +16587,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Pasirink \u017Eaid\u0117j\u0105 aik\u0161t\u0117je, tada atsargin\u012F"
+  m_text: Select a field player, then a substitute
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -17710,6 +18088,8 @@ MonoBehaviour:
   closeDistance: 3
   farDistance: 12
   minSaveChance: 0.2
+  saveMultiplier: 1
+  maxSaveChance: 0.95
   perfectSave: {x: 0.2, y: 0.5}
   goodSave: {x: 0.35, y: 0.65}
   okSave: {x: 0.5, y: 0.8}
@@ -18037,6 +18417,10 @@ MonoBehaviour:
   activeTime: 0.4
   missPenalty: 0.6
   dropSpeed: 2
+  keepChance: 0.6
+  keepDistance: 1.2
+  keepTravelTime: 0.8
+  chanceMultiplier: 1
   fastPassChance: 0.4
   lobPassChance: 0.05
   dribbleChance: 0.75
@@ -18389,6 +18773,10 @@ MonoBehaviour:
   activeTime: 0.4
   missPenalty: 0.6
   dropSpeed: 2
+  keepChance: 0.6
+  keepDistance: 1.2
+  keepTravelTime: 0.8
+  chanceMultiplier: 1
   fastPassChance: 0.4
   lobPassChance: 0.05
   dribbleChance: 0.75
@@ -18482,6 +18870,8 @@ MonoBehaviour:
   closeDistance: 3
   farDistance: 12
   minSaveChance: 0.2
+  saveMultiplier: 1
+  maxSaveChance: 0.95
   perfectSave: {x: 0.2, y: 0.5}
   goodSave: {x: 0.35, y: 0.65}
   okSave: {x: 0.5, y: 0.8}
@@ -19293,7 +19683,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "K\u0117linio pertrauka"
+  m_text: Half-time
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -19780,7 +20170,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Praleisti (Enter)
+  m_text: Skip (Enter)
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -20289,7 +20679,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Aik\u0161t\u0117je"
+  m_text: On field
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -20740,6 +21130,8 @@ MonoBehaviour:
   closeDistance: 3
   farDistance: 12
   minSaveChance: 0.2
+  saveMultiplier: 1
+  maxSaveChance: 0.95
   perfectSave: {x: 0.2, y: 0.5}
   goodSave: {x: 0.35, y: 0.65}
   okSave: {x: 0.5, y: 0.8}
@@ -21067,6 +21459,10 @@ MonoBehaviour:
   activeTime: 0.4
   missPenalty: 0.6
   dropSpeed: 2
+  keepChance: 0.6
+  keepDistance: 1.2
+  keepTravelTime: 0.8
+  chanceMultiplier: 1
   fastPassChance: 0.4
   lobPassChance: 0.05
   dribbleChance: 0.75
@@ -21432,7 +21828,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Main Metu
+  m_text: Main Menu
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -21635,7 +22031,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Atsarginiai
+  m_text: Substitutes
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -22828,6 +23224,8 @@ MonoBehaviour:
   closeDistance: 3
   farDistance: 12
   minSaveChance: 0.2
+  saveMultiplier: 1
+  maxSaveChance: 0.95
   perfectSave: {x: 0.2, y: 0.5}
   goodSave: {x: 0.35, y: 0.65}
   okSave: {x: 0.5, y: 0.8}
@@ -23189,6 +23587,10 @@ MonoBehaviour:
   activeTime: 0.4
   missPenalty: 0.6
   dropSpeed: 2
+  keepChance: 0.6
+  keepDistance: 1.2
+  keepTravelTime: 0.8
+  chanceMultiplier: 1
   fastPassChance: 0.4
   lobPassChance: 0.05
   dribbleChance: 0.75
@@ -24058,7 +24460,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "A3 pavargo \u2013 kas kei\u010Dia?"
+  m_text: A3 is tired - who comes in?
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -26075,3 +26477,4 @@ SceneRoots:
   - {fileID: 847042276}
   - {fileID: 1685048809}
   - {fileID: 1064778841}
+  - {fileID: 878870778}

@@ -27,9 +27,9 @@ public class FoulManager : MonoBehaviour
 
     // ---------- Uzrasai ----------
     [Header("Uzrasai")]
-    public string warningText = "ISPEJIMAS";
-    public string yellowText = "GELTONA KORTELE";
-    public string redText = "RAUDONA KORTELE";
+    public string warningText = "WARNING";
+    public string yellowText = "YELLOW CARD";
+    public string redText = "RED CARD";
 
     readonly Dictionary<BallHandler, int> foulCount = new Dictionary<BallHandler, int>();
     FoulReport pending;
@@ -128,11 +128,6 @@ public class FoulManager : MonoBehaviour
     string CardText(CardType card)
     {
         return card == CardType.Warning ? warningText : card == CardType.Yellow ? yellowText : redText;
-    }
-
-    public int FoulsOf(BallHandler h)
-    {
-        return h != null && foulCount.TryGetValue(h, out int n) ? n : 0;
     }
 
     // ---------- Stumimo tikrinimas ----------

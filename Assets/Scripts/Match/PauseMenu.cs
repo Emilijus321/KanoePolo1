@@ -120,6 +120,15 @@ public class PauseMenu : MonoBehaviour
     {
         IsPaused = false;
         Time.timeScale = 1f;
+
+        if (TournamentMatch.IsTournament)
+        {
+            TournamentMatch.Pending = false;
+            TournamentScreen.OpenHub = true;
+            SceneManager.LoadScene("Tournament");
+            return;
+        }
+
         SceneManager.LoadScene(mainMenuSceneName);
     }
 

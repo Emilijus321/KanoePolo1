@@ -9,7 +9,7 @@ public class GoalkeeperPushRule : MonoBehaviour
     public float gapTolerance = 0.5f;
     [Range(-1f, 1f)] public float minAlign = 0.3f;
     public int priority = 1;
-    public string text = "Vartininko stumimas!";
+    public string text = "Pushing the goalkeeper!";
     public bool debugLog = false;
 
     class PushTimer

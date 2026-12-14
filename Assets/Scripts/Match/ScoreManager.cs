@@ -1,8 +1,8 @@
 using UnityEngine;
 public class ScoreManager : MonoBehaviour
 {
-    public string teamAName = "Komanda A";
-    public string teamBName = "Komanda B";
+    public string teamAName = "Team A";
+    public string teamBName = "Team B";
 
     public int ScoreA { get; private set; }
     public int ScoreB { get; private set; }

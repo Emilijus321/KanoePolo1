@@ -16,8 +16,8 @@ public class SubstitutionPanel : MonoBehaviour
 
     [Header("Nustatymai")]
     public float autoChooseTime = 10f;
-    public string titleFormat = "{0} pavargo \u2013 kas kei\u010dia?";
-    public string timerFormat = "Automati\u0161kai po {0} s";
+    public string titleFormat = "{0} is tired - who comes in?";
+    public string timerFormat = "Auto-pick in {0} s";
 
     public bool IsOpen { get; private set; }
 

@@ -8,6 +8,7 @@ public class MainMenu : MonoBehaviour
 {
     [Header("Scenos")]
     public string gameSceneName = "SampleScene";
+    public string tournamentSceneName = "Tournament";
 
     [Header("Langai")]
     public GameObject mainPanel;
@@ -17,6 +18,7 @@ public class MainMenu : MonoBehaviour
 
     [Header("Mygtukai")]
     public Button playButton;
+    public Button tournamentButton;
     public Button rulesButton;
     public Button controlsButton;
     public Button settingsButton;
@@ -31,6 +33,7 @@ public class MainMenu : MonoBehaviour
     void Start()
     {
         Bind(playButton, Play);
+        Bind(tournamentButton, OpenTournament);
         Bind(rulesButton, () => Show(rulesPanel));
         Bind(controlsButton, () => Show(controlsPanel));
         Bind(settingsButton, () => Show(settingsPanel));
@@ -54,12 +57,17 @@ public class MainMenu : MonoBehaviour
 
     public void Play()
     {
+        TournamentMatch.Pending = false;
         SceneManager.LoadScene(gameSceneName);
     }
 
     public void ShowMain()
     {
         Show(mainPanel);
+    }
+    public void OpenTournament()
+    {
+        SceneManager.LoadScene(tournamentSceneName);
     }
 
     void Show(GameObject panel)
